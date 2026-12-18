@@ -13,6 +13,7 @@ import {Project} from './Project'
 import {PhotoFlow, type PhotoComplete} from './intake/PhotoFlow'
 import type {PhotoSignals} from './intake/estimate'
 import {photoViews, type PhotoSet} from './intake/views'
+import {iprTotals,stageMarkers,stageSnapshot} from './stages'
 import './style.css'
 
 const ImportDialog=lazy(()=>import('./import/Dialog'))
@@ -218,6 +219,9 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  const viewProps={data,preset,universal,onPick:pick,onPair,onEdit}
  const collisionCount=result?.contacts.filter(c=>c.intersects).length
  const ticks=Array.from({length:Math.min(20,plan.stages)+1},(_,i)=>Math.round(i*plan.stages/Math.min(20,plan.stages)))
+ const snap=stageSnapshot(plan,stage)
+ const markers=stageMarkers(plan)
+ const iprSum=iprTotals(plan,data)
  return <main className="workstation">
   <header className="topbar">
    <Brand/><span className="divider"/>
@@ -297,6 +301,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
    <section className="timeline">
     <div className="row">
      <strong>Stage <b>{String(Math.round(stage)).padStart(2,'0')}</b> <span>/ {plan.stages}</span></strong>
+     <span className="stage-meta" title="Active moves and scheduled IPR at this stage">{snap.active.length} moving · {snap.starting.length?`${snap.starting.length} start · `:''}{snap.ending.length?`${snap.ending.length} end · `:''}{iprSum.count?`IPR ${iprSum.total.toFixed(2)} mm`:'no IPR'}</span>
      <span className="spacer"/>
      {comparison!=='Off'&&<label>Compare with <Numeric title="Comparison stage" min={0} max={plan.stages} value={other} onChange={v=>setOther(Math.round(v))} digits={0} step={1}/></label>}
      <Btn name="Superimpose" active={comparison==='Overlay'} click={()=>{compare(comparison==='Overlay'?'Off':'Overlay');if(original)setMode('Photorealistic')}}><Layers2/>Superimpose</Btn>
@@ -310,6 +315,9 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
      <Btn name="Next" click={()=>jump(Math.floor(stage)+1)}><ChevronRight/></Btn><Btn name="Final" click={()=>jump(plan.stages)}><ChevronsRight/></Btn>
      <div className="track" style={{'--progress':`${stage/plan.stages*100}%`} as CSSProperties}>
       <input aria-label="Treatment stage" type="range" min={0} max={plan.stages} step={1} value={stage} onChange={e=>jump(+e.target.value)}/>
+      <ol className="markers" aria-label="Stage activity markers">
+       {markers.map(m=><li key={`${m.kind}-${m.stage}-${m.label}`} style={{left:`${100*m.stage/plan.stages}%`}} className={m.kind} title={m.label}/>)}
+      </ol>
       <div>{ticks.map(n=><button key={n} style={{left:`${100*n/plan.stages}%`}} className={n<=stage?'past':''} onClick={()=>jump(n)}>{n===0?'Start':n===plan.stages?'Final':n}</button>)}</div>
      </div>
     </div>

@@ -46,6 +46,9 @@ test('portable v1 plans round-trip only for the matching baseline and teeth', as
   const text = await encodePlan(plan, hash)
   assert.deepEqual(JSON.parse(text), { format: 'archviewer-plan', version: 1, fingerprint: hash, plan })
   assert.deepEqual(await decodePlan(text, hash, parts), plan)
+  const timed = {...plan, iprAt: {'11:12': 0.25}}
+  const timedText = await encodePlan(timed, hash)
+  assert.deepEqual(await decodePlan(timedText, hash, parts), timed)
   await assert.rejects(decodePlan(text, await fingerprint([parts[0]]), parts), /baseline/)
   await assert.rejects(decodePlan(text, hash, [parts[0], { ...parts[1], kind: 'scan' }]), /tooth/)
   await assert.rejects(decodePlan(text.replace('"version":1', '"version":2'), hash, parts), /version/)
@@ -71,6 +74,7 @@ test('plan validation rejects unknown fields, invalid IDs, shapes, numbers and t
     { moves: { 11: { ...move, start: 0.8, end: 0.4 } } },
     { ipr: { '12:11': -1 } }, { ipr: { '11:11': 1 } }, { ipr: { '11:13': 0 } },
     { ipr: { '11:12:11': 0 } }, { ipr: { '11:12': 0, '12:11': 0 } },
+    { iprAt: { '11:12': 1.5 } }, { iprAt: { '12:11': 0 } },
     { attachments: { 13: plan.attachments[12] } },
     { attachments: { 12: { point: [], normal: [1, 0, 0] } } },
     { attachments: { 12: { point: [0, 0, 0], normal: [0, 0, 0] } } },

@@ -97,6 +97,7 @@ function annotate(scene:DentalScene,canvas:HTMLCanvasElement,pins:HTMLDivElement
   const dx=Math.min(62,(w-56)/Math.max(1,row.length-1))
   row.forEach(({hit,pos},i)=>{
    const key=`${hit.a}:${hit.b}`,planned=s.plan.ipr[key]||0
+   const atStage=planned?Math.round((s.plan.iprAt?.[key]??0)*s.plan.stages):null
    const x=w/2+dx*(i-(row.length-1)/2)
    const y=arch==='upper'?83+(dx<44?i%2*33:0):h-75-(dx<44?i%2*33:0)
    line([x,y],pos,'#c7dce677');dot(pos,color[status(hit)])
@@ -105,7 +106,7 @@ function annotate(scene:DentalScene,canvas:HTMLCanvasElement,pins:HTMLDivElement
    btn.style.borderColor=color[status(hit)]
    btn.style.color=planned?color.plan:'white'
    const name=[hit.a,hit.b].map(id=>numberLabel(id,universal)).join('–')
-   btn.title=`${name} · IPR ${planned.toFixed(2)} mm · ${hit.intersects?'surface intersection':hit.distance.toFixed(3)+(data.illustrative?' units':' mm')}`
+   btn.title=`${name} · IPR ${planned.toFixed(2)} mm${atStage!==null?` @ stage ${atStage}`:''} · ${hit.intersects?'surface intersection':hit.distance.toFixed(3)+(data.illustrative?' units':' mm')}`
    const label=document.createElement('span');label.textContent=planned?planned.toFixed(2):'0'
    btn.append(label);btn.onclick=()=>props.onPair(key)
    pending.push(btn)

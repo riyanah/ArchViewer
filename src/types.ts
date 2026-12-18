@@ -21,6 +21,8 @@ export interface Move {
 export interface Plan {
   stages: number
   moves: Record<string, Move>
-  ipr: Record<string, number> // FDI pair a:b
+  ipr: Record<string, number> // FDI pair a:b · planned reduction in mm
+  /** Optional IPR schedule: pair → timeline fraction when reduction is annotated (0–1). */
+  iprAt?: Record<string, number>
   attachments: Record<string, {point: XYZ, normal: XYZ}>
 }
