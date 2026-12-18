@@ -14,7 +14,7 @@ npm run visual   # Chrome renders captures/current/*.png (needs Google Chrome)
 
 ## Photo case flow
 
-The app opens on a five-view clinical photo intake (left, right, center, top, bottom). After all five are submitted, a planning screen runs locally, then opens the ClinCheck-style 3D review with stage scrubbing, contacts/IPR and movement tools. Use **Use sample photos** to load the bundled demo set in `public/demo-photos/`, or upload your own JPEG/PNG/WebP files. Photographs remain on-device and are visual references only — they do not produce metric 3D reconstructions.
+The app opens on a five-view clinical photo intake (left, right, center, top, bottom). After all five are submitted, a planning screen runs locally: image cues (edge density, midline bias, occlusal aspect) tune an illustrative staged plan, seed anterior IPR, and open the ClinCheck-style 3D review with a findings panel. Use **Use sample photos** to load the bundled demo set in `public/demo-photos/`, or upload your own JPEG/PNG/WebP files. Photographs remain on-device. Geometry from photos is estimated and labeled non-metric — not a clinical reconstruction. See [docs/photo.md](docs/photo.md).
 
 To self-host, deploy `dist/` as static files behind HTTPS. The application uses no server-side code, analytics or remote services. Its Content Security Policy blocks network connections other than to its own origin.
 

@@ -3,19 +3,19 @@ import {createRoot} from 'react-dom/client'
 import {ArrowLeftRight,Box,Camera,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Columns2,Diamond,Focus,FolderOpen,Image,Info,Layers2,Maximize,Minus,MousePointer2,Move3D,Orbit,Pause,Play,Plus,Redo2,Rotate3D,Ruler,Save,Scan,ShieldCheck,Square,Undo2,Waypoints,X} from 'lucide-react'
 import {Vector3,type Matrix4} from 'three'
 import {Analyzer,type Result} from './analysis'
-import {createCase,download,location,pose,reference,views,type Case,type Display,type Landmark,type Mode,type Overlay,type Pose,type Tool,type View} from './case'
+import {createCase,download,location,pose,views,type Case,type Display,type Landmark,type Mode,type Overlay,type Pose,type Tool,type View} from './case'
 import type {Move,Plan} from './types'
 import {fromMatrix} from './planning'
 import type {DentalScene,RenderState} from './scene'
 import {Viewport} from './Viewport'
 import {Inspector,Numeric} from './Inspector'
 import {Project} from './Project'
-import {PhotoFlow} from './intake/PhotoFlow'
+import {PhotoFlow, type PhotoComplete} from './intake/PhotoFlow'
+import type {PhotoSignals} from './intake/estimate'
 import {photoViews, type PhotoSet} from './intake/views'
 import './style.css'
 
 const ImportDialog=lazy(()=>import('./import/Dialog'))
-const initial=reference()
 const modes:Mode[]=['Clinical CAD','Photorealistic','Original scan']
 const actions=[['Select',MousePointer2],['Translate',Move3D],['Rotate',Rotate3D],['Measure',Ruler],['Attachment',Square]] as const
 const both={upper:true,lower:true}
@@ -49,7 +49,7 @@ function useAnalysis(data:Case,transforms:Pose,heat:boolean,paused:boolean,notic
  },[data,transforms,heat,paused])
  return latest?.transforms===transforms?latest.result:undefined
 }
-function Workstation({data,load,photos,onNewPhotoCase}:{data:Case;load:(d:Case)=>void;photos?:PhotoSet;onNewPhotoCase?:()=>void}){
+function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Case;load:(d:Case)=>void;photos?:PhotoSet;estimate?:PhotoSignals;summary?:string[];onNewPhotoCase?:()=>void}){
  const [history,setHistory]=useState({past:[] as Plan[],plan:data.plan,future:[] as Plan[]})
  const {plan,past,future}=history
  const [selected,select]=useState<string[]>(Object.keys(data.axes).slice(0,1))
@@ -273,9 +273,14 @@ function Workstation({data,load,photos,onNewPhotoCase}:{data:Case;load:(d:Case)=
         <img src={photos[v.id]} alt={v.label}/><span>{v.label}</span>
       </button>)}
      </div>}
+    {estimate&&summary&&<aside className="photo-findings" aria-label="Photo-derived plan cues">
+      <strong>Estimated from photos</strong>
+      <ul className="photo-summary">{summary.map(s=><li key={s}>{s}</li>)}</ul>
+      <ul>{estimate.findings.map(f=><li key={f}>{f}</li>)}</ul>
+     </aside>}
     {photo?<div className="photo"><img src={photo} alt="Local reference only"/><Btn name="Remove reference" click={()=>setPhoto('')}><X/></Btn></div>:null}
     <div className="viewInfo">
-     {photos&&!photo&&stage===0&&<div>ClinCheck-style results · Stage 0 preserves estimated pretreatment · Photos are visual references only</div>}
+     {photos&&!photo&&stage===0&&<div>ClinCheck-style results · Stage 0 preserves estimated pretreatment · Geometry tuned from photo cues · still illustrative / non-metric</div>}
      {notice&&<div role="status">{notice}</div>}
      {tool==='Measure'&&<div>{d?`Width |ΔX| ${Math.abs(d.x).toFixed(2)} · Vertical ΔY ${d.y.toFixed(2)} · AP ΔZ ${d.z.toFixed(2)} ${unit}`:'Pick two surface landmarks · lower then upper incisal edge for bite offsets'}</div>}
      {tool==='Attachment'&&<div>Click a tooth surface to place or remove a planning attachment</div>}
@@ -322,14 +327,16 @@ function Workstation({data,load,photos,onNewPhotoCase}:{data:Case;load:(d:Case)=
  </main>
 }
 function App(){
- const [session,setSession]=useState<{phase:'intake'}|{phase:'results';data:Case;serial:number;photos:PhotoSet}>({phase:'intake'})
+ const [session,setSession]=useState<{phase:'intake'}|{phase:'results';data:Case;serial:number;photos:PhotoSet;estimate:PhotoSignals;summary:string[]}>({phase:'intake'})
  if(session.phase==='intake'){
-  return <PhotoFlow onComplete={photos=>setSession({phase:'results',data:initial,serial:0,photos})}/>
+  return <PhotoFlow onComplete={(result:PhotoComplete)=>setSession({phase:'results',data:result.data,serial:0,photos:result.photos,estimate:result.estimate,summary:result.summary})}/>
  }
  return <Workstation
   key={session.serial}
   data={session.data}
   photos={session.photos}
+  estimate={session.estimate}
+  summary={session.summary}
   onNewPhotoCase={()=>setSession({phase:'intake'})}
   load={data=>setSession({...session,data,serial:session.serial+1})}
  />
