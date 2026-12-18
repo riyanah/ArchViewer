@@ -16,5 +16,6 @@ describe('photo case intake', () => {
   it('defines a multi-step planning sequence for the loading screen', () => {
     assert.ok(planningSteps.length >= 4)
     assert.match(planningSteps.at(-1)!, /ClinCheck/i)
+    assert.ok(planningSteps.some(s => /crowding|arch form/i.test(s)))
   })
 })

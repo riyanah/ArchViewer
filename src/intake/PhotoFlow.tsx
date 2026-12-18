@@ -1,12 +1,16 @@
 import {useEffect, useRef, useState} from 'react'
 import {Camera, Check, ImagePlus, ShieldCheck, Sparkles, X} from 'lucide-react'
+import type {Case} from '../case'
+import {photoCaseFromSet, type PhotoCaseResult} from './photoCase'
 import {demoPhotoPaths, photoViews, planningSteps, type PhotoSet, type PhotoViewId} from './views'
 import './photoFlow.css'
 
 type Phase = 'intake' | 'planning'
 
+export type PhotoComplete = {photos: PhotoSet; data: Case; estimate: PhotoCaseResult['estimate']; summary: string[]}
+
 interface Props {
-  onComplete: (photos: PhotoSet) => void
+  onComplete: (result: PhotoComplete) => void
 }
 
 function emptyPhotos(): Partial<PhotoSet> {
@@ -39,22 +43,40 @@ export function PhotoFlow({onComplete}: Props) {
     if (phase !== 'planning') return
     setStep(0)
     setProgress(0)
+    setError('')
     const started = performance.now()
-    const total = 5200
+    const minMs = 2800
     let frame = 0
-    let done = false
+    let finished: PhotoComplete | null = null
+    let cancelled = false
+
+    const photos = snapshot.current as PhotoSet
+    photoCaseFromSet(photos)
+      .then(result => {
+        if (cancelled) return
+        finished = {photos, data: result.data, estimate: result.estimate, summary: result.summary}
+      })
+      .catch(err => {
+        if (cancelled) return
+        setError(err instanceof Error ? err.message : 'Photograph analysis failed')
+        setPhase('intake')
+      })
+
     const tick = (now: number) => {
-      const t = Math.min(1, (now - started) / total)
+      const t = Math.min(1, (now - started) / minMs)
       setProgress(Math.round(t * 100))
       setStep(Math.min(planningSteps.length - 1, Math.floor(t * planningSteps.length)))
-      if (t < 1) frame = requestAnimationFrame(tick)
-      else if (!done) {
-        done = true
-        complete.current(snapshot.current as PhotoSet)
+      if (t < 1 || !finished) {
+        frame = requestAnimationFrame(tick)
+        return
       }
+      complete.current(finished)
     }
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+    }
   }, [phase])
 
   function assign(id: PhotoViewId, file: File | null) {
