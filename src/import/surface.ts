@@ -255,6 +255,20 @@ export class Labels {
     this.counts.set(SCAN,this.values.length)
     this.commit()
   }
+  /** Replace every face label in one undoable stroke. Length must match the surface. */
+  applyAll(next: Uint8Array) {
+    if (next.length !== this.values.length) throw Error('Label buffer does not match this mesh.')
+    let changed = false
+    for (let i = 0; i < next.length; i++) if (next[i] !== this.values[i]) { changed = true; break }
+    if (!changed) return
+    this.stroke ??= this.values.slice()
+    this.counts.clear()
+    for (let i = 0; i < next.length; i++) {
+      this.values[i] = next[i]
+      this.counts.set(next[i], (this.counts.get(next[i]) ?? 0) + 1)
+    }
+    this.commit()
+  }
 }
 
 export interface Assignment {

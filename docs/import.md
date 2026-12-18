@@ -30,6 +30,7 @@ An FDI number may appear only once in a case, and must belong to the selected ar
 
 ## Face labeling
 Whole scans can be segmented in the 3D editor:
+- **Auto-segment** estimates crowns from occlusal tip seeds, grows regions until gingival creases, assigns FDI numbers along the arch, and labels remaining basal tissue as gingiva. Use **Auto** on a scan row or **Auto-segment crowns** in the editor. Results are undoable and intended for review, not unsupervised clinical use.
 - Brush paints faces within a radius around connected faces, or a single face at radius zero.
 - Fill grows from a clicked face over connected faces with the same current label, stopping where adjacent normals exceed the chosen bend.
 - Erase returns faces to the unassigned scan. Undo, redo and clear apply to complete strokes.
@@ -38,7 +39,7 @@ Connectivity uses exact matching positions, so split UV/color seams still connec
 
 ## Limitations
 - Parts must already be expressed in ArchViewer coordinates: +X patient left, +Y superior and +Z anterior.
-- No automatic segmentation, alignment, hole filling or mesh reconstruction is provided.
+- Auto-segmentation is geometric estimation; crowded contacts, atypical anatomy and unoriented scans still need manual correction. Alignment, hole filling and mesh reconstruction are separate tools.
 - PLY polygons above four corners and arbitrary custom properties are not imported.
 - Only the OBJ diffuse texture and basic MTL color/opacity are retained. Normal, roughness and other maps are omitted.
 - WebGL is required for the labeling preview. Very large meshes may still be limited by browser memory.

@@ -4,6 +4,7 @@ import { FilePlus2, LockKeyhole, X } from 'lucide-react'
 import type { Arch, Part } from '../types'
 import type { Result } from './decode'
 import { makeRow, release, type Row } from './load'
+import { autoSegment } from './autoSegment'
 import { assignmentError, GINGIVA, Labels, makeParts, SCAN, teeth } from './surface'
 import Preview from './Preview'
 import './dialog.css'
@@ -97,6 +98,17 @@ export default function Dialog({onClose, onLoad}: Props) {
       setErrors([err instanceof Error ? err.message : 'Unable to load scans.'])
     }
   }
+  function auto(row: Row) {
+    try {
+      row.labels ??= new Labels(row.surface)
+      autoSegment(row.labels, row.arch)
+      setRows([...rows])
+      setErrors([])
+      setEditing(row)
+    } catch (err) {
+      setErrors([err instanceof Error ? err.message : 'Auto-segmentation failed.'])
+    }
+  }
   return createPortal(<dialog className="si-dialog" ref={dialog} aria-labelledby="si-title"
     onKeyDown={e => e.stopPropagation()}
     onCancel={e => { e.preventDefault(); editing ? setEditing(undefined) : onClose() }}
@@ -147,10 +159,13 @@ export default function Dialog({onClose, onLoad}: Props) {
                   <option value={GINGIVA}>Gingiva</option>
                   <optgroup label="Tooth">{teeth(row.arch).map(id=><option key={id} value={id}>Tooth · FDI {id}</option>)}</optgroup>
                 </select>
-                {row.label === SCAN ? <button title="Clear labels in the editor to change arch or assignment" disabled={busy} onClick={() => {
+                {row.label === SCAN ? <>
+                  <button title="Geometric crown detection in the ArchViewer frame" disabled={busy} onClick={() => auto(row)}>Auto</button>
+                  <button title="Clear labels in the editor to change arch or assignment" disabled={busy} onClick={() => {
                   row.labels ??= new Labels(row.surface)
                   setEditing(row)
-                }}>{segmented ? 'Edit labels' : 'Segment'}</button> : <span/>}
+                }}>{segmented ? 'Edit labels' : 'Manual'}</button>
+                </> : <span/>}
                 <button className="si-icon" aria-label={`Remove file ${i+1}`} onClick={() => remove(row)}><X size={15}/></button>
               </div>
             })}
