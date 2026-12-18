@@ -8,10 +8,11 @@ export interface Row extends Assignment {
   surface: Surface
   warnings: string[]
   removed: number
+  filled: number
 }
 
 export async function makeRow(packet: Packet, files: File[]): Promise<Row> {
-  const { name, surface, removed, finishes } = packet
+  const { name, surface, removed, filled = 0, finishes } = packet
   const warnings = [...packet.warnings]
   const geometry = unpack(packet)
   geometry.computeBoundingBox()
@@ -50,7 +51,7 @@ export async function makeRow(packet: Packet, files: File[]): Promise<Row> {
   const fdi = /^(?:(?:tooth|fdi)[\s_-]*)?([1-4][1-8])$/i.exec(stem)
   const label = fdi ? Number(fdi[1]) : /gingiva|gums?/i.test(stem) ? GINGIVA : SCAN
   const arch = (fdi ? label >= 31 : /lower|mandib/i.test(name)) ? 'lower' : 'upper'
-  return { name, dimensions, surface, removed, geometry, arch, label,
+  return { name, dimensions, surface, removed, filled, geometry, arch, label,
     material: materials.length > 1 ? materials : materials[0], warnings }
 }
 

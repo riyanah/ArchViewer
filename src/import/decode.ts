@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, Mesh, type TypedArray } from 'three'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { PLYLoader } from 'three/addons/loaders/PLYLoader.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
+import { fillMeshHoles } from './fillHoles'
 import { subset, validate, type Surface } from './surface'
 
 interface Finish {
@@ -17,10 +18,11 @@ export interface Packet {
   groups: BufferGeometry['groups']
   surface: Surface
   removed: number
+  filled: number
   finishes: Finish[]
   warnings: string[]
 }
-export interface Batch { files: File[]; repair: boolean; scale: number }
+export interface Batch { files: File[]; repair: boolean; fillHoles?: boolean; scale: number }
 export type Result = { meshes: Packet[]; errors: string[] }
 
 // References are lookup keys only. No loader.load(), image URL or network fallback.
@@ -128,7 +130,7 @@ function readPLY(data: ArrayBuffer) {
   return g
 }
 
-export async function decode({ files, scale, repair }: Batch): Promise<Result> {
+export async function decode({ files, scale, repair, fillHoles = false }: Batch): Promise<Result> {
   const meshes: Packet[] = [], errors: string[] = []
   const libraries = new Map<string, Map<string, Finish>>()
   const sources = files.filter(f => /\.(stl|obj|ply)$/i.test(f.name))
@@ -139,13 +141,18 @@ export async function decode({ files, scale, repair }: Batch): Promise<Result> {
   for (const file of sources) {
     function add(g: BufferGeometry, suffix = '', finishes: Finish[] = [], warnings: string[] = []) {
       if (scale !== 1) g.getAttribute('position').array.forEach((value, i, a) => { a[i] = value * scale })
-      const { geometry, surface, removed } = validate(g, repair)
+      let { geometry, surface, removed } = validate(g, repair)
+      let filled = 0
+      if (fillHoles && surface.boundary) {
+        filled = fillMeshHoles(geometry).faces
+        surface = (validate(geometry, false)).surface
+      }
       const attributes: Packet['attributes'] = {}
       for (const [name, attr] of Object.entries(geometry.attributes))
         attributes[name] = { array: attr.array, itemSize: attr.itemSize, normalized: attr.normalized }
       meshes.push({
         name: suffix ? `${file.name} · ${suffix}` : file.name,
-        attributes, groups: geometry.groups, index: geometry.index?.array, surface, removed, finishes, warnings,
+        attributes, groups: geometry.groups, index: geometry.index?.array, surface, removed, filled, finishes, warnings,
       })
     }
     const before = meshes.length

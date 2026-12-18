@@ -18,7 +18,11 @@
 ## Validation and repair
 Each mesh must have finite attributes, a complete triangle list and valid indices. Truncated STL/PLY data, point clouds and unsupported polygon lists are rejected. Rows report face count, millimeter extents, open edges, non-manifold edges and zero-area faces.
 
-Repair is opt-in and only removes zero-area faces. It does not close holes, weld vertices, smooth, decimate or reorient faces. Missing normals are calculated for display only.
+Repair options (applied when adding files):
+- **Repair zero-area faces** — drops degenerate triangles.
+- **Fill boundary holes** — traces open loops, projects each to a best-fit plane, and ear-clips triangles that reuse existing vertices. Loops with more than 256 edges are skipped so large arch borders are not sealed. This does not weld, smooth or invent free-floating vertices.
+
+Missing normals are calculated for display only.
 
 ## Assignment
 Each row has an arch and one of:
