@@ -5,6 +5,7 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { MeshBVH } from 'three-mesh-bvh'
+import { autoSegment } from './autoSegment'
 import { GINGIVA, SCAN, teeth, type Labels } from './surface'
 import type { Row } from './load'
 
@@ -141,6 +142,8 @@ export default function Preview({row, done}: {row: Row; done: () => void}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<ReturnType<typeof mount> | null>(null)
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
   const [, update] = useState(0)
   const [settings, change] = useState<Settings>({mode:'Orbit', radius:1, angle:12, target:teeth(row.arch)[7]})
   const current = useRef(settings)
@@ -157,6 +160,23 @@ export default function Preview({row, done}: {row: Row; done: () => void}) {
     labels[action]()
     view.current?.refresh()
     update(n => n+1)
+    if (action === 'clear') setNote('')
+  }
+  function runAuto() {
+    setBusy(true)
+    setError('')
+    requestAnimationFrame(() => {
+      try {
+        const result = autoSegment(labels, row.arch)
+        setNote(result.note)
+        view.current?.refresh()
+        update(n => n + 1)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Auto-segmentation failed.')
+      } finally {
+        setBusy(false)
+      }
+    })
   }
   const {mode, target, angle, radius} = settings
   return <>
@@ -189,6 +209,9 @@ export default function Preview({row, done}: {row: Row; done: () => void}) {
           <button disabled={!labels.canRedo} onClick={() => edit('redo')}>Redo</button>
           <button disabled={labels.counts.get(SCAN) === labels.values.length} onClick={() => edit('clear')}>Clear</button>
         </div>
+        <button className="si-auto" disabled={busy} onClick={runAuto}>{busy ? 'Auto-segmenting…' : 'Auto-segment crowns'}</button>
+        <p>Estimates crowns from tip seeds and gingival creases in the ArchViewer frame. Correct contacts manually afterward.</p>
+        {note && <p className="si-note">{note}</p>}
         <strong>Faces by label</strong>
         <div className="si-counts">
           {Array.from(labels.counts, ([id,count]) => <button key={id} aria-pressed={id===target}
