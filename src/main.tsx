@@ -78,6 +78,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  const [photo,setPhoto]=useState('')
  const [showFindings,setShowFindings]=useState(!!estimate)
  const [showStageTip,setShowStageTip]=useState(!!photos)
+ const [showStrip,setShowStrip]=useState(!!photos)
  const scene=useRef<DentalScene|null>(null),peer=useRef<DentalScene|null>(null)
  const transforms=useMemo(()=>pose(data,plan,stage),[data,plan.moves,plan.stages,stage])
  const referencePose=useMemo(()=>pose(data,plan,other),[data,plan.moves,plan.stages,other])
@@ -199,6 +200,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
    else if(e.key===' '&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();togglePlay()}
    else if(e.key==='Escape'){
     if(photo){setPhoto('');return}
+    if(showStrip&&photos){setShowStrip(false);return}
     if(showFindings&&estimate){setShowFindings(false);return}
     if(showStageTip){setShowStageTip(false);return}
     chooseTool('Select')
@@ -281,12 +283,6 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
      <Btn name="Fit view" click={()=>setPreset({...preset})}><Maximize/></Btn>
      <Btn name={projection?'Switch to orthographic':'Switch to perspective'} active={!projection} click={()=>setProjection(!projection)}>{projection?<Box/>:<Scan/>}</Btn>
     </div>
-    {photos&&<div className="photo-case-strip" aria-label="Submitted clinical photographs">
-      {photoViews.map(v=><button key={v.id} type="button" aria-pressed={photo===photos[v.id]} title={`${v.label} · ${v.hint}`} onClick={()=>setPhoto(photo===photos[v.id]?'':photos[v.id])}>
-        <img src={photos[v.id]} alt={v.label}/><span>{v.label}</span>
-      </button>)}
-      {estimate&&!showFindings&&<button type="button" className="strip-findings" title="Show photo estimate findings" onClick={()=>setShowFindings(true)}>Findings</button>}
-     </div>}
     {estimate&&summary&&showFindings&&<aside className="photo-findings" aria-label="Photo-derived plan cues">
       <header className="overlay-head">
        <strong>Estimated from photos</strong>
@@ -312,8 +308,16 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
     </div>
    </div>
    <section className="timeline">
+    {photos&&showStrip&&<div className="photo-case-strip" aria-label="Submitted clinical photographs">
+      {photoViews.map(v=><button key={v.id} type="button" aria-pressed={photo===photos[v.id]} title={`${v.label} · ${v.hint}`} onClick={()=>setPhoto(photo===photos[v.id]?'':photos[v.id])}>
+        <img src={photos[v.id]} alt={v.label}/><span>{v.label}</span>
+      </button>)}
+      {estimate&&!showFindings&&<button type="button" className="strip-findings" title="Show photo estimate findings" onClick={()=>setShowFindings(true)}>Findings</button>}
+      <Btn name="Hide photos" cls="strip-hide" click={()=>setShowStrip(false)}><X/></Btn>
+     </div>}
     <div className="row">
      <strong>Stage <b>{String(Math.round(stage)).padStart(2,'0')}</b> <span>/ {plan.stages}</span></strong>
+     {photos&&!showStrip&&<Btn name="Show photos" click={()=>setShowStrip(true)}><Image/>Photos</Btn>}
      <span className="stage-meta" title="Active moves and scheduled IPR at this stage">{snap.active.length} moving · {snap.starting.length?`${snap.starting.length} start · `:''}{snap.ending.length?`${snap.ending.length} end · `:''}{iprSum.count?`IPR ${iprSum.total.toFixed(2)} mm`:'no IPR'}</span>
      <span className="spacer"/>
      {comparison!=='Off'&&<label>Compare with <Numeric title="Comparison stage" min={0} max={plan.stages} value={other} onChange={v=>setOther(Math.round(v))} digits={0} step={1}/></label>}
