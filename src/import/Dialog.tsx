@@ -29,13 +29,14 @@ interface Props {
   onLoad: (parts: Part[], registered: boolean) => void
 }
 
-function info({surface, dimensions, removed, warnings}: Row) {
+function info({surface, dimensions, removed, filled, warnings}: Row) {
   return [
     `${(surface.normals.length/3).toLocaleString()} faces`, dimensions,
     surface.boundary ? `${surface.boundary.toLocaleString()} open edges` : 'Closed edges',
     surface.nonManifold && `${surface.nonManifold} non-manifold edges`,
     surface.degenerate && `${surface.degenerate} zero-area faces`,
     removed && `${removed} zero-area faces removed`,
+    filled && `${filled} hole triangles filled`,
     ...warnings,
   ].filter(Boolean).join(' · ')
 }
@@ -51,6 +52,7 @@ export default function Dialog({onClose, onLoad}: Props) {
   const [errors, setErrors] = useState<string[]>([])
   const [scale, setScale] = useState(1)
   const [repair, setRepair] = useState(false)
+  const [fillHoles, setFillHoles] = useState(false)
   const [registered, setRegistered] = useState(false)
   const [autoOrient, setAutoOrient] = useState(true)
   const [estimateBite, setEstimateBite] = useState(false)
@@ -98,7 +100,7 @@ export default function Dialog({onClose, onLoad}: Props) {
           setBusy(false)
         } catch { fail() }
       }
-      job.postMessage({files, scale, repair})
+      job.postMessage({files, scale, repair, fillHoles})
     } catch { fail() }
   }
   function remove(row: Row) {
@@ -161,7 +163,8 @@ export default function Dialog({onClose, onLoad}: Props) {
             </select>
           </label>
           <label><input type="checkbox" checked={repair} disabled={busy} onChange={e=>setRepair(e.target.checked)}/>Repair zero-area faces</label>
-          <small>Applies to new files</small>
+          <label><input type="checkbox" checked={fillHoles} disabled={busy} onChange={e=>setFillHoles(e.target.checked)}/>Fill boundary holes</label>
+          <small>Applies to new files · hole fill skips loops over 256 edges</small>
         </div>
         <input hidden type="file" multiple ref={input} accept=".stl,.ply,.obj,.mtl,.jpg,.jpeg,.png,.webp"
           onChange={e => {add(Array.from(e.target.files ?? [])); e.target.value = ''}}/>
