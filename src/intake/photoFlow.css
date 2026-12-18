@@ -323,10 +323,6 @@
   font-size: 13px;
   line-height: 1.45;
 }
-  max-width: 1120px;
-  margin: 8px auto 40px;
-  padding: 8px 28px 40px;
-}
 .landing-how.compact { margin-top: 0; }
 .landing-how h2 {
   font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -495,106 +491,6 @@
   background: repeating-linear-gradient(-45deg, #1a2430 0 10px, #162029 10px 20px);
 }
 .review-grid span { font-size: 12px; font-weight: 550; }
-
-/* Planning (keep calm on soft theme) */
-.planning {
-  display: grid;
-  place-items: center;
-  padding: 28px;
-}
-.planning-card {
-  width: min(560px, 100%);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  padding: 34px 32px 28px;
-  text-align: center;
-  box-shadow: var(--shadow);
-}
-.planning-card h1 {
-  margin-inline: auto;
-  max-width: 16ch;
-  font-size: clamp(26px, 4vw, 34px);
-}
-.planning-card .lede { margin-inline: auto; }
-.planning-orbit {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  position: relative;
-}
-.planning-orbit span {
-  position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  border-top-color: var(--accent);
-  animation: spin 1.1s linear infinite;
-}
-.planning-orbit span:nth-child(2) {
-  inset: 18px;
-  border-top-color: #7ec8ef;
-  animation-duration: .8s;
-  animation-direction: reverse;
-}
-.planning-orbit span:nth-child(3) {
-  inset: 28px;
-  border-top-color: #f0c49a;
-  animation-duration: .55s;
-}
-@keyframes spin { to { transform: rotate(1turn); } }
-.progress-track {
-  height: 6px;
-  border-radius: 8px;
-  background: #2b3a48;
-  overflow: hidden;
-  margin: 22px 0 10px;
-}
-.progress-track i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #3fb9ad, #58dfcf 55%, #9be9ff);
-  border-radius: inherit;
-  transition: width .12s linear;
-}
-.progress-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 22px;
-}
-.progress-meta strong { color: var(--ink); }
-.thumb-strip {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-.thumb-strip li {
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: #141e29;
-}
-.thumb-strip img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3/4;
-  object-fit: cover;
-}
-.thumb-strip span {
-  display: block;
-  font-size: 10px;
-  text-align: center;
-  padding: 5px 2px;
-  color: var(--muted);
-}
 
 @media (max-width: 900px) {
   .landing-hero { grid-template-columns: 1fr; padding-top: 8px; }

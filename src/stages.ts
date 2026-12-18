@@ -1,5 +1,5 @@
 import type {Contact} from './analysis'
-import type {Case} from './case'
+import type {Case, Pose} from './case'
 import type {Plan} from './types'
 
 export interface StageMarker {
@@ -153,4 +153,21 @@ export function rankContacts(contacts: Contact[]) {
     if (a.intersects !== b.intersects) return a.intersects ? -1 : 1
     return a.distance - b.distance
   })
+}
+
+/** Keep the entire slider continuous, with at most two intermediate stops. */
+export function previewStages(last: number) {
+  const intervals = Math.min(last, 3)
+  if (intervals <= 0) return [0]
+  return Array.from({length: intervals + 1}, (_, i) => Math.round(i * last / intervals))
+}
+
+/** Reuse the original stage-zero matrices. Coincident crowns need no tint. */
+export function stageGhosts(start: Pose, current: Pose, isolated?: string) {
+  const ghosts: Pose = {}
+  for (const [id, matrix] of Object.entries(start)) {
+    if (isolated && id !== isolated) continue
+    if (current[id] && !matrix.equals(current[id])) ghosts[id] = matrix
+  }
+  return ghosts
 }

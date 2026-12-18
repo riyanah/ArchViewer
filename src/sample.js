@@ -10,7 +10,9 @@ const soft=(t)=>Math.min(1,Math.max(0,t)),sCurve=t=>soft(t)**2*(3-2*soft(t)),bel
 // Each part contains quantized model-space coordinates, original UVs and triangle indices.
 function unpackPart(u,id){
  const [count,data]=(u?upperAsset:lowerAsset)[id]
- const raw=Uint8Array.from(atob(data),c=>c.charCodeAt(0)),words=new Int16Array(raw.buffer)
+ const decoded=atob(data),raw=new Uint8Array(decoded.length)
+ for(let i=0;i<decoded.length;i++)raw[i]=decoded.charCodeAt(i)
+ const words=new Int16Array(raw.buffer)
  const xyz=new Float32Array(3*count),uv=new Float32Array(2*count),detail=new Float32Array(2*count)
  const geom=new T.BufferGeometry()
  for(let i=0;i<count;i++){
@@ -46,22 +48,30 @@ function addVault(group,mat){
   const a=i*(nx+1)+j,b=a+nx+1
   if(i<nz&&j<nx)idx.push(a,a+1,b,b,a+1,b+1)
  }
- // Close the rear trim and top of the model.
- let base=v.length/3
- for(let i=0;i<base;i++){
+ // The top is planar. Only the curved outline and a center vertex are
+ // needed to close it, instead of duplicating the entire folded surface.
+ const base=v.length/3
+ v.push(0,16.91,0);rgb.push(.57,.155,.15);uv.push(0,0)
+ const border=[]
+ for(let j=0;j<=nx;j++)border.push(j)
+ for(let i=1;i<=nz;i++)border.push(i*(nx+1)+nx)
+ for(let j=nx-1;j>=0;j--)border.push(nz*(nx+1)+j)
+ for(let i=nz-1;i>0;i--)border.push(i*(nx+1))
+ border.forEach((i,j)=>{
   v.push(v[i*3],16.91,v[i*3+2]);rgb.push(.57,.155,.15);uv.push(uv[2*i],uv[2*i+1])
- }
- for(let i=idx.length-3;i>=0;i-=3)idx.push(idx[i]+base,idx[i+2]+base,idx[i+1]+base)
- for(let j=0;j<nx;j++)idx.push(j,j+base,j+1,j+1,j+base,j+base+1)
+  idx.push(base,base+1+(j+1)%border.length,base+1+j)
+ })
+ for(let j=0;j<nx;j++)idx.push(j,j+base+1,j+1,j+1,j+base+1,j+base+2)
  const geom=new T.BufferGeometry()
  for(let [key,array,n] of [['uv',uv,2],['position',v,3],['color',rgb,3]])geom.setAttribute(key,new T.Float32BufferAttribute(array,n))
  geom.setIndex(idx);geom.computeVertexNormals()
  group.add(new T.Mesh(geom,mat))
 }
 
-function fittedTissue(group,u,row){
+function fittedTissue(group,u,row,preview){
  const geom=unpackPart(u,14),mesh=new T.Mesh(geom)
  mesh.name='gingiva'; group.add(mesh)
+ if(preview)geom.userData.crowns=row.map(m=>m.userData.code)
  const p=geom.attributes.position,base=p.array.slice()
  const weights=new Float32Array(p.count*14)
  for(let i=0;i<p.count;i++){
@@ -72,6 +82,28 @@ function fittedTissue(group,u,row){
     weights[14*i+j]=w;total+=w
   }
   for(let j=0;j<14;j++)weights[14*i+j]*=(1-.74*sCurve((y-8)/10))/total
+ }
+ if(preview){
+  const neighbors=new Float32Array(3*p.count),influence=new Float32Array(3*p.count)
+  for(let i=0;i<p.count;i++){
+   const offset=i*3
+   let sum=0
+   for(let j=0;j<14;j++){
+    const w=weights[i*14+j]
+    sum+=w
+    for(let k=offset;k<offset+3;k++){
+     if(w<=influence[k])continue
+     for(let n=offset+2;n>k;n--){
+      influence[n]=influence[n-1];neighbors[n]=neighbors[n-1]
+     }
+     influence[k]=w;neighbors[k]=j;break
+    }
+   }
+   const scale=sum/(influence[offset]+influence[offset+1]+influence[offset+2])
+   for(let k=offset;k<offset+3;k++)influence[k]*=scale
+  }
+  geom.setAttribute('neighbors',new T.BufferAttribute(neighbors,3))
+  geom.setAttribute('weights',new T.BufferAttribute(influence,3))
  }
  if(u)addVault(group,new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,roughness:.52}))
  const border=(u?upperAsset:lowerAsset)[14][2]
@@ -94,7 +126,41 @@ function fittedTissue(group,u,row){
    lid.computeVertexNormals()
 
 }
-export function sample(){
+// Bake a soft shadow at the fitted gum line once. Only the small reference
+// model uses this grid. The collar follows each crown during playback.
+function collarShade(gum,row){
+ const surface=gum.attributes.position.array
+ const bins=new Map()
+ const key=(x,y,z)=>Math.floor(x/2)*65536+Math.floor(y/2)*256+Math.floor(z/2)
+ for(let i=0;i<surface.length;i+=3){
+  const cell=key(surface[i],surface[i+1],surface[i+2])
+  if(!bins.has(cell))bins.set(cell,[])
+  bins.get(cell).push(i)
+ }
+ for(const {geometry} of row){
+  const points=geometry.attributes.position.array
+  const shade=new Float32Array(points.length/3)
+  for(let i=0;i<points.length;i+=3){
+   const x=points[i],y=points[i+1],z=points[i+2]
+   if(Math.abs(y)<2)continue
+   // Only the eight closest cells can contribute within one unit.
+   const cell=key(x-1,y-1,z-1)
+   let nearest=1
+   for(let b=0;b<8;b++){
+    const bucket=bins.get(cell+(b>>2)*65536+((b>>1)&1)*256+(b&1))
+    if(!bucket)continue
+    for(const j of bucket){
+     const d=(x-surface[j])**2+(y-surface[j+1])**2+(z-surface[j+2])**2
+     if(d<nearest)nearest=d
+    }
+   }
+   shade[i/3]=1-sCurve(nearest)
+  }
+  geometry.setAttribute('collar',new T.BufferAttribute(shade,1))
+ }
+}
+
+export function sample(fit){
  const parts=[], targets={}
  const rows=[[],[]]
  for(let u of [0,1]){
@@ -107,11 +173,16 @@ if(u){x+=[0,0,.2,.5,.5,.1,-.6][k]}else{x+=[0,0,0,-.3,-.25,.3,.9][k]} x*=side;a*=
 // Hand-fitted offsets in arbitrary scene units, indexed from central incisor outward.
 let delta=(u?(side<0?[[0,.1,-3],[.3,-.35,8],[-.3,-.6,-6],[.35,.4,11],[-.55,-.25,-7],[-.45,0,3],[.25,.4,3]]:[[0,0,2],[-.2,-.15,-5],[.45,.1,3],[-.38,.1,-9],[.35,.45,5],[.1,.2,2],[.4,.3,-4]]):(side<0?[[.5,-1.72,6],[.75,.79,-9],[.65,.18,8],[.25,.1,-5],[.15,0,5],[0,0,0],[0,0,0]]:[[.10,.66,-4],[-.65,-2.04,-10],[-.14,.68,12],[.55,-.3,-7],[.35,.15,6],[0,0,0],[0,0,0]]))[k]
 
+ if(fit)delta=delta.map(value=>value*fit[arch].offsetScale)
  const id=side<0?6-k:7+k
  const code=String((u?(side<0?10:20):(side<0?40:30))+k+1)
  const m=new T.Mesh(unpackPart(u,id))
  m.userData.base=new T.Vector3(x,0,z)
+ // Keep the front contact and crown sizes intact. Move the sides of both
+ // endpoints together, letting fittedTissue follow from the unchanged base.
+ if(fit)x+=side*fit[arch].widthBias*sCurve(k/4)
  rows[u][id]=m
+ m.userData.code=code
  m.scale.y=u?-1:1
  function pose(l){
  const [dx,dz]=(u?fittedUpper:fittedLower)[l][id]
@@ -130,9 +201,10 @@ let delta=(u?(side<0?[[0,.1,-3],[.3,-.35,8],[-.3,-.6,-6],[.35,.4,11],[-.55,-.25,
  parts.push({id:code,kind:'tooth',arch,geometry})
  m.material.dispose()
  }
- fittedTissue(group,u,rows[u])
+ fittedTissue(group,u,rows[u],!!fit)
  group.children.forEach((mesh,i)=>{
    const geometry=mesh.geometry.translate(...bite.toArray())
+   if(fit&&mesh.name==='gingiva')collarShade(geometry,rows[u])
    parts.push({id:arch+i,kind:mesh.name||'base',arch,geometry,material:mesh.material})
  })
  }

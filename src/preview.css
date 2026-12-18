@@ -1,0 +1,108 @@
+.workstation.preview {
+  grid-template-rows: 58px minmax(310px, 1fr) auto auto;
+  min-width: 0;
+  min-height: 0;
+}
+.preview .topbar { gap: 6px; padding-inline: 24px; color: #bcccd9 }
+.preview .topbar strong { font-weight: 500; color: #bdcbd9 }
+.preview .divider { margin-inline: 10px }
+.preview .viewport {
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(ellipse at center, #364552, #25323f 68%, #202b37);
+  padding-block: 17px 10px;
+}
+.preview .view { width: 100%; background: transparent; min-height: 0 }
+.preview .model { cursor: pointer }
+.preview .presets { position: static; transform: none; padding: 4px; flex-shrink: 0 }
+.preview .presets button { min-width: 66px; font-size: 13px }
+.preview .presets button[aria-pressed=true] { background: var(--active); color: var(--accent) }
+.preview .navigation { right: 24px }
+.preview .tooth-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #b8c9d7;
+  height: 35px;
+  font-size: 12px;
+}
+.preview .tooth-hint svg { width: 15px }
+.preview .tooth-hint button { color: var(--accent) }
+.preview-panel {
+  position: absolute;
+  top: 68px;
+  right: 24px;
+  width: min(340px, calc(100% - 32px));
+  max-height: calc(100% - 80px);
+  background: #17222ff7;
+  border: 1px solid #46586b;
+  border-radius: 9px;
+  padding: 12px 16px 16px;
+  box-shadow: 0 8px 28px #0004;
+  overflow: auto;
+  line-height: 1.5;
+}
+.preview-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px }
+.preview-panel p, .preview-panel ul { margin: 8px 0 0 }
+.preview-panel ul { padding-left: 16px; color: #bdcbd9 }
+.preview-panel li + li { margin-top: 6px }
+.preview-panel .photo-case-strip { padding: 0; border: 0; margin: 0; width: 100% }
+.preview-panel .reference-photo { width: 100%; object-fit: contain; max-height: 42vh; margin-top: 12px }
+.preview-width { max-width: 1152px; margin: auto; padding-inline: 36px }
+.preview-dock { background: #1a2430; border-top: 1px solid #3a4957; padding-block: 16px 23px }
+.stage-summary { display: flex; align-items: center; gap: 18px }
+.stage-summary strong { font-size: 18px; min-width: 116px }
+.stage-summary strong span { color: var(--muted); font-size: 14px; font-weight: 400 }
+.stage-summary .change { color: #c2d0dc; border-left: 1px solid #475362; padding-left: 20px }
+.stage-summary button { margin-left: auto; border-color: #415162 }
+.preview .playback { margin-top: 16px; height: 48px }
+.preview .playback .primary { width: 108px; height: 40px; border-radius: 7px; flex-shrink: 0 }
+.preview .track { margin: 0 52px 0 42px; height: 48px }
+.preview .track div { height: 25px }
+.preview .track button { font-size: 12px; padding: 3px 5px 0 }
+.preview .track button::before { height: 6px; width: 2px; border-radius: 2px }
+.preview .track button.past::before { background: #58dfcf99 }
+.preview .track input::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px }
+.preview-footer { background: #141d27; border-top: 1px solid var(--line); padding-block: 8px; color: #afbfce; font-size: 12px }
+.preview-footer button { color: #dce9f5; font-size: 13px; padding-inline: 4px }
+.preview-footer button[aria-expanded=true] svg { transform: rotate(180deg) }
+.decision { font-size: 13px; padding-block: 12px; line-height: 1.5 }
+.decision ul { display: grid; gap: 24px; grid-template-columns: repeat(3,1fr); margin: 0 0 14px; padding-left: 15px }
+.decision li::marker { color: var(--accent) }
+.decision li strong { display: block; margin-bottom: 4px }
+@media (max-width: 800px) {
+  .preview .topbar { padding-inline: 12px; gap: 3px }
+  .preview .topbar :is(.divider, strong, button span) { display: none }
+  .preview .navigation { top: auto; bottom: 42px; right: 12px; transform: none; flex-direction: row }
+  .preview-width { padding-inline: 18px }
+  .stage-summary { gap: 10px; flex-wrap: wrap }
+  .stage-summary .change { order: 3; width: 100%; border: 0; padding: 0; font-size: 12px }
+  .decision ul { grid-template-columns: 1fr; gap: 10px }
+  .preview-dock { padding-block: 12px 16px }
+  .preview .playback { margin-top: 10px }
+  .preview .track { margin-inline: 26px 0 }
+  .preview .track button:last-child { transform: translateX(calc(-100% + 10px)) }
+  .preview .track button:last-child::before { right: 9px }
+  .preview-footer .row { flex-wrap: wrap; gap: 4px }
+}
+@media (max-width: 580px) {
+  .workstation.preview { grid-template-rows: auto minmax(310px,1fr) auto auto }
+  .preview .topbar { display: grid; grid-template-columns: repeat(3,1fr); gap: 3px; padding-block: 6px }
+  .preview .brand { grid-column: 1/4; grid-row: 1; font-size: 17px }
+  .preview .brand svg { width: 26px; height: 26px }
+  .preview .topbar .spacer { display: none }
+  .preview .topbar button:nth-last-child(-n+2) { grid-area: 1/3; justify-self: end }
+  .preview .topbar button:nth-last-child(2) { grid-area: 1/2/2/4; margin-right: 39px }
+  .preview .viewport { padding-block: 10px 5px }
+  .preview .presets button { padding-inline: 7px; min-width: 0; font-size: 12px }
+  .preview .navigation { position: static; padding: 0; margin-bottom: 5px }
+  .preview .navigation button { height: 31px; width: 38px }
+  .preview-panel { right: 16px; top: 56px; max-height: calc(100% - 68px) }
+  .preview .playback .primary { width: 42px; font-size: 0; gap: 0 }
+  .preview .track button { font-size: 10.5px; padding-inline: 2px }
+  .preview .track button:not(:last-child,:first-child) { font-size: 0 }
+  .preview .track button:not(:last-child,:first-child)::after { content: attr(data-stage); font-size: 11px }
+  .preview-footer .row { justify-content: center; font-size: clamp(9px, 2.8vw, 12px) }
+  .preview-footer { padding-block: 9px 4px }
+}

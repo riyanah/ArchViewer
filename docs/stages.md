@@ -1,6 +1,14 @@
 # Stage timeline, IPR and contacts
 
-Helpers in `src/stages.ts` deepen ClinCheck-style scrubbing without changing the geometric solver.
+Quick preview and the full workstation share the plan and rigid movement solver.
+
+## Photo preview
+
+- `previewStages` selects the endpoints and up to two evenly spaced, rounded intermediate ticks. The slider and playback can still sample fractional stages.
+- `stageGhosts` keeps the start matrices of teeth that have moved. The WebGL shader fades in the original silhouette as each vertex moves. Isolating a tooth evaluates just its pose.
+- The front view starts at zero. Playback takes five seconds for the arch at 1× and 3.2 seconds for an isolated tooth. The workstation offers 0.5×, 1× and 2× playback and **All stages** for a detailed timeline.
+- In Quick preview, click a tooth to replay it. In the workstation, select it and choose **Replay tooth**. Click empty space or press Escape to leave isolation.
+- **Superimpose** and **Split** use the chosen reference stage and temporarily replace **Start outline**. Closing the comparison restores the outline setting.
 
 ## Timeline
 

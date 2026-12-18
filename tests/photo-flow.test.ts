@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {describe, it} from 'node:test'
-import {demoPhotoPaths, guideCopy, guideOrder, photoViews, planningSteps} from '../src/intake/views'
+import {demoPhotoPaths, guideCopy, guideOrder, photoViews} from '../src/intake/views'
 
 describe('photo case intake', () => {
-  it('requires exactly the five ClinCheck-style views', () => {
+  it('requires exactly the five photo views', () => {
     assert.deepEqual(photoViews.map(v => v.id), ['left', 'right', 'center', 'top', 'bottom'])
     assert.equal(Object.keys(demoPhotoPaths).length, 5)
     for (const view of photoViews) {
@@ -19,11 +19,5 @@ describe('photo case intake', () => {
       assert.ok(guideCopy[id].title)
       assert.ok(guideCopy[id].coach.length > 20)
     }
-  })
-
-  it('defines a multi-step planning sequence for the loading screen', () => {
-    assert.ok(planningSteps.length >= 4)
-    assert.match(planningSteps.at(-1)!, /ClinCheck/i)
-    assert.ok(planningSteps.some(s => /crowding|arch form/i.test(s)))
   })
 })

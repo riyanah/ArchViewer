@@ -1,14 +1,30 @@
 import * as T from 'three'
-import surfaceData from '../surfaces.js'
-const loader=new T.TextureLoader()
-export function dental(refresh){
-function loadSurface(src,srgb=false){
- const t=loader.load('data:image/jpeg;base64,'+src,refresh)
- if(srgb)t.colorSpace=T.SRGBColorSpace
- t.anisotropy=4
- return t
+// Decode once for both panes and subsequent views. Each WebGL renderer owns
+// its textures, but the decoded source images can be shared.
+let surfaces
+export function warmSurfaces(){
+ return surfaces??=import('../surfaces.js').then(({default:images})=>{
+  const loader=new T.ImageLoader()
+  return Promise.all(images.map(src=>loader.loadAsync('data:image/jpeg;base64,'+src)))
+ }).catch(()=>{surfaces=undefined;return null})
 }
-const atlas=surfaceData.map((s,i)=>loadSurface(s,i===0||i===3))
+export function dental(refresh){
+const detail={value:0}
+const atlas=Array.from({length:5},(_,i)=>{
+ const t=new T.Texture()
+ if(i===0||i===3)t.colorSpace=T.SRGBColorSpace
+ t.anisotropy=2
+ return t
+})
+warmSurfaces().then(images=>{
+ if(!images)return
+ images.forEach((image,i)=>{
+  atlas[i].image=image
+  atlas[i].needsUpdate=true
+ })
+ detail.value=1
+ refresh()
+})
 const neutral=new T.DataTexture(new Uint8Array([246,236,220,255]),1,1)
 neutral.colorSpace=T.SRGBColorSpace;neutral.needsUpdate=true
 const appearance={value:1}
@@ -54,5 +70,5 @@ function surface(isGum,sample=neutral){
  return mat
 }
 
-return {surface,appearance,atlas,neutral}
+return {surface,appearance,atlas,neutral,detail}
 }

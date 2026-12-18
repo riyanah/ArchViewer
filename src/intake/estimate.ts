@@ -121,36 +121,21 @@ export function aggregateSignals(views: Record<PhotoViewId, ViewSignals>): Photo
     Math.min(1, views.left.edgeDensity - views.right.edgeDensity),
   )
 
-  const findings: string[] = []
-  findings.push(
-    crowding > 0.42
-      ? `Elevated frontal/occlusal edge structure (${(crowding * 100).toFixed(0)}%) — plan favors stronger alignment and staged expansion.`
-      : crowding > 0.22
-        ? `Moderate dental-region contrast (${(crowding * 100).toFixed(0)}%) — mild alignment and leveling adjustments.`
-        : `Lower dental-region contrast (${(crowding * 100).toFixed(0)}%) — lighter staged finishing moves.`,
-  )
+  const findings = [
+    crowding > 0.22
+      ? 'Strong edges in the front and overhead photos led to a larger alignment change.'
+      : 'Softer edges in the front and overhead photos led to a smaller alignment change.',
+    archForm < 0.85
+      ? 'The overhead views look narrow, so the preview widens the arch slightly.'
+      : 'The overhead views gave little reason to widen the arch.',
+  ]
   if (Math.abs(midline) > 0.12) {
-    findings.push(
-      `Frontal luminance bias suggests a ~${Math.abs(midline).toFixed(2)} midline cue toward patient ${midline > 0 ? 'left' : 'right'} (illustrative only).`,
-    )
-  } else {
-    findings.push('Frontal midline cue near neutral.')
-  }
-  if (archForm > 1.25) {
-    findings.push(`Occlusal aspect ~${archForm.toFixed(2)} — wider/shallower arch form cue; expansion capped.`)
-  } else if (archForm < 0.85) {
-    findings.push(`Occlusal aspect ~${archForm.toFixed(2)} — deeper/narrower arch form cue; expansion favored.`)
-  } else {
-    findings.push(`Occlusal aspect ~${archForm.toFixed(2)} — near-square arch form cue.`)
+    findings.push('Uneven light in the front photo makes the center line less certain.')
   }
   if (Math.abs(asymmetry) > 0.08) {
-    findings.push(
-      `Buccal edge imbalance (${asymmetry > 0 ? 'left' : 'right'} busier) — slight unilateral derotation emphasis.`,
-    )
+    findings.push('The side photos differ in contrast, which affects the rotation shown on each side.')
   }
-  findings.push(
-    'Limits: photo cues are not metric reconstructions, CBCT, or clinical diagnoses. Geometry stays illustrative and unscaled.',
-  )
+  findings.push('Photo cues are not metric measurements.')
 
   return {views, crowding, midline, archForm, asymmetry, findings}
 }
@@ -158,7 +143,10 @@ export function aggregateSignals(views: Record<PhotoViewId, ViewSignals>): Photo
 async function loadView(url: string, id: PhotoViewId): Promise<ViewSignals> {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Could not read ${id} photograph`)
-  const blob = await res.blob()
+  return readPhoto(await res.blob(), id)
+}
+
+export async function readPhoto(blob: Blob, id: PhotoViewId): Promise<ViewSignals> {
   const bitmap = await createImageBitmap(blob)
   const w = Math.min(320, bitmap.width)
   const h = Math.max(1, Math.round((bitmap.height * w) / bitmap.width))
@@ -180,9 +168,9 @@ async function loadView(url: string, id: PhotoViewId): Promise<ViewSignals> {
 }
 
 /** Local-only analysis of the five submitted photographs. */
-export async function estimateFromPhotos(photos: PhotoSet): Promise<PhotoSignals> {
+export async function estimateFromPhotos(photos: PhotoSet, cache?: ReadonlyMap<string, ViewSignals>): Promise<PhotoSignals> {
   const entries = await Promise.all(
-    (Object.keys(photos) as PhotoViewId[]).map(async id => [id, await loadView(photos[id], id)] as const),
+    (Object.keys(photos) as PhotoViewId[]).map(async id => [id, cache?.get(photos[id]) ?? await loadView(photos[id], id)] as const),
   )
   return aggregateSignals(Object.fromEntries(entries) as Record<PhotoViewId, ViewSignals>)
 }

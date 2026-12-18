@@ -14,7 +14,11 @@ npm run visual   # Chrome renders captures/current/*.png (needs Google Chrome)
 
 ## Photo case flow
 
-Upload five phone photos (guided one-at-a-time: front → upper → lower → left → right) to simulate clear-aligner / Invisalign-style staged tooth movement before you have office scans. Planning runs locally from photo cues into a ClinCheck-style scrub with findings, contacts, and IPR. Use **Try sample photos** for the demo set in `public/demo-photos/`. Geometry is estimated and labeled non-metric — not a clinical reconstruction. See [docs/photo.md](docs/photo.md) and [docs/stages.md](docs/stages.md).
+Upload five phone photos or choose **Try sample photos**. Desktop opens the full workstation in **Fast WebGL**. Narrow screens open **Quick preview** with a **Full workstation** button. Both start in front view and play once from Stage 0 to the estimated finish. Switching views keeps the plan, current stage and undo history.
+
+Toggle **Start outline** to compare positions as you scrub. Choose **All stages** for finer control in the workstation. Select a crown and choose **Replay tooth** to see its path. In Quick preview, click the crown directly.
+
+All processing runs locally. Photo cues adjust an illustrative reference model. The result is non-metric and cannot predict a treatment outcome. See [photo estimation](docs/photo.md) and [stages](docs/stages.md).
 
 To self-host, deploy `dist/` as static files behind HTTPS. The application uses no server-side code, analytics or remote services. Its Content Security Policy blocks network connections other than to its own origin.
 

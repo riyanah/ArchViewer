@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react'
+import {memo,useState,type ReactNode} from 'react'
 import {ArrowLeftRight,ArrowUpDown,Axis3D,ChevronDown,ChevronRight,LockKeyhole,LockKeyholeOpen,MoveDiagonal,RotateCcw,RotateCw,Table2,Undo2} from 'lucide-react'
 import {adjacent,archOrder,labels,toothName,type Case} from './case'
 import {applyTool,blankMove,numberLabel,tools} from './planning'
@@ -35,6 +35,22 @@ interface Props{
  table:()=>void; contacts:boolean;setContacts:(b:boolean)=>void; result?:Result
  showPins:boolean;togglePins:()=>void; pair:string;setPair:(key:string)=>void
 }
+// Keep the entire chart out of fractional stage updates.
+const ToothChart=memo(function ToothChart({data,plan,selected,select,universal,setUniversal}:
+ Pick<Props,'data'|'plan'|'selected'|'select'|'universal'|'setUniversal'>){
+ const label=(code:string)=>numberLabel(code,universal)
+ return <section className="chart">
+   <div className="row"><strong>Tooth selection</strong><select className="small" aria-label="Numbering" value={universal?'Universal':'FDI'} onChange={()=>setUniversal(!universal)}><option>FDI</option><option>Universal</option></select></div>
+   {(['upper','lower'] as const).map(arch=><div className={'dentition '+arch} key={arch}>
+    {archOrder(arch).filter(code=>code[1]!=='8'||data.axes[code]).map(code=>
+     <button key={code} title={`${label(code)} · ${toothName(code)}`} disabled={!data.axes[code]} aria-pressed={selected.includes(code)}
+      onClick={e=>select(e.shiftKey?selected.includes(code)?selected.filter(c=>c!==code):[code,...selected]:[code])}>
+       <Crown n={Number(code[1])}/>{label(code).replace('#','')}{plan.moves[code]?.locked&&<i/>}
+     </button>)}
+   </div>)}
+   <div className="row compact"><span>Shift + click to group</span><button onClick={()=>select(Object.keys(data.axes))}>Select all</button></div>
+  </section>
+})
 const icons=[ArrowLeftRight,MoveDiagonal,ArrowUpDown,RotateCw,RotateCcw,Axis3D]
 export function Inspector(p:Props){
  const {data,plan,commit,selected,select,universal,contacts}=p
@@ -66,17 +82,7 @@ export function Inspector(p:Props){
    <button aria-pressed={contacts} onClick={()=>p.setContacts(true)}>Contacts & IPR</button>
   </div>
   <div className="scroll">
-  {!contacts?<><section className="chart">
-   <div className="row"><strong>Tooth selection</strong><select className="small" aria-label="Numbering" value={universal?'Universal':'FDI'} onChange={()=>p.setUniversal(!universal)}><option>FDI</option><option>Universal</option></select></div>
-   {(['upper','lower'] as const).map(arch=><div className={'dentition '+arch} key={arch}>
-    {archOrder(arch).filter(code=>code[1]!=='8'||data.axes[code]).map(code=>
-     <button key={code} title={`${label(code)} · ${toothName(code)}`} disabled={!data.axes[code]} aria-pressed={selected.includes(code)}
-      onClick={e=>select(e.shiftKey?selected.includes(code)?selected.filter(c=>c!==code):[code,...selected]:[code])}>
-       <Crown n={Number(code[1])}/>{label(code).replace('#','')}{plan.moves[code]?.locked&&<i/>}
-     </button>)}
-   </div>)}
-   <div className="row compact"><span>Shift + click to group</span><button onClick={()=>select(Object.keys(data.axes))}>Select all</button></div>
-  </section>
+  {!contacts?<><ToothChart data={data} plan={plan} selected={selected} select={select} universal={universal} setUniversal={p.setUniversal}/>
   {!move?<p className="note">{Object.keys(data.axes).length?'Select a tooth in the viewport or chart.':'No segmented teeth. Assign FDI surfaces during import to enable planning.'}</p>:<>
   <section className="edit" key={id}>
    <div className="row"><span className="toothId">{label(id)}</span><strong>{selected.length>1?`${selected.length} teeth selected`:toothName(id)}</strong>

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 import type {Contact} from '../src/analysis'
-import {reference} from '../src/case'
+import {pose, reference} from '../src/case'
+import {archOutline} from '../src/previewMaterials'
 import {
   activeTeeth,
+  previewStages, stageGhosts,
   filterContacts,
   iprTotals,
   rankContacts,
@@ -88,5 +90,64 @@ describe('IPR and contact tooling', () => {
     assert.equal(filterContacts(contacts, 'intersect').length, 1)
     assert.equal(filterContacts(contacts, 'near').length, 1)
     assert.equal(rankContacts(contacts)[0].intersects, true)
+  })
+})
+
+describe('photo preview', () => {
+  it('batches an arch without losing individual ghost poses or visibility', () => {
+    const data = reference()
+    const teeth = data.parts.filter(p => p.kind === 'tooth' && p.arch === 'upper')
+    const {mesh, update} = archOutline(teeth)
+    const {index, attributes} = mesh.geometry
+    let offset = 0
+    teeth.forEach((part, i) => {
+      for (const j of part.geometry.index!.array) {
+        const vertex = index!.getX(offset++)
+        assert.equal(attributes.tooth.getX(vertex), i)
+        assert.equal(attributes.position.getX(vertex), part.geometry.attributes.position.getX(j))
+      }
+    })
+    assert.equal(index!.count, offset)
+    const start = pose(data, data.plan, 0)
+    const end = pose(data, data.plan, data.plan.stages)
+    update(start, start, 0)
+    assert.equal(mesh.visible, false)
+    const id = teeth[0].id
+    const {current, reference: prior} = mesh.material.uniforms
+    update({[id]: end[id]}, start, 2)
+    assert.ok(mesh.visible)
+    assert.equal(mesh.position.y, 2)
+    assert.deepEqual(current.value[0], end[id])
+    assert.deepEqual(prior.value[0], start[id])
+    assert.equal(prior.value[1].elements[15], 0)
+    update(end, start, 0)
+    assert.deepEqual(prior.value[1], start[teeth[1].id])
+    update(end, undefined, 0)
+    assert.equal(mesh.visible, false)
+  })
+
+  it('keeps both endpoints and just two distinct middle stops on long plans', () => {
+    assert.deepEqual(previewStages(0), [0])
+    assert.deepEqual(previewStages(1), [0, 1])
+    assert.deepEqual(previewStages(2), [0, 1, 2])
+    assert.deepEqual(previewStages(15), [0, 5, 10, 15])
+    assert.deepEqual(previewStages(20), [0, 7, 13, 20])
+    assert.deepEqual(previewStages(1000), [0, 333, 667, 1000])
+  })
+
+  it('ghosts only moved teeth, from the immutable start even after scrubbing back', () => {
+    const data = reference()
+    const plan = blankPlan()
+    const at = (stage: number) => pose({...data, axes: Object.fromEntries(
+      Object.keys(plan.moves).map(id => [id, data.axes[id]]),
+    )}, plan, stage)
+    const start = at(0)
+    assert.deepEqual(stageGhosts(start, at(0)), {})
+    assert.deepEqual(Object.keys(stageGhosts(start, at(20))), ['11', '21'])
+    assert.deepEqual(stageGhosts(start, at(20), '21'), {'21': start['21']})
+    assert.deepEqual(stageGhosts(start, at(5), '21'), {})
+    assert.equal(stageGhosts(start, at(5))['11'], start['11'])
+    assert.deepEqual(start, at(0))
+    assert.deepEqual(pose(data, plan, 5, '11'), {'11': at(5)['11']})
   })
 })

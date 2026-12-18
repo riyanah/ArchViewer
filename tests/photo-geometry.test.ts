@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 import {analyzeImageData, aggregateSignals, type ViewSignals} from '../src/intake/estimate'
-import {buildPhotoCase, tunePlan} from '../src/intake/photoCase'
+import {buildPhotoCase, previewChange, tunePlan} from '../src/intake/photoCase'
 import {reference} from '../src/case'
 import type {PhotoViewId} from '../src/intake/views'
 
@@ -100,7 +100,28 @@ describe('photo case plan tuning', () => {
     assert.ok(Object.keys(severePlan.ipr).length >= 6)
     assert.equal(Object.keys(mildPlan.ipr).length, 0)
 
+    assert.doesNotMatch(previewChange(mild), /crowding|wider|brought back/i)
+    assert.match(previewChange(severe), /less crowding.*wider arch/)
+    assert.doesNotMatch(previewChange({...mild, midline: 1}), /back|shift|crowding|wider/i)
+
     const built = buildPhotoCase(severe)
+    const other = buildPhotoCase(mild)
+    assert.notDeepEqual(built.data.axes['31'].center, other.data.axes['31'].center)
+    for (const {geometry} of built.data.parts.filter(p => p.kind === 'tooth')) {
+      const {collar, position} = geometry.attributes
+      assert.equal(collar.count, position.count)
+      assert.ok(collar.array.every(w => w >= 0 && w <= 1))
+      assert.ok(collar.array.some(w => w > 0))
+      assert.ok(collar.array.some(w => w === 0))
+    }
+    for (const part of built.data.parts.filter(p => p.kind === 'gingiva')) {
+      const {weights, neighbors} = part.geometry.attributes
+      const ids = part.geometry.userData.crowns
+      assert.equal(ids.length, 14)
+      assert.ok(ids.every((id: string) => built.data.axes[id]))
+      assert.ok(weights.array.every(w => Number.isFinite(w) && w >= 0 && w <= 1))
+      assert.ok(neighbors.array.every(index => ids[index]))
+    }
     assert.equal(built.data.illustrative, true)
     assert.ok(built.summary.some(s => /Crowding/i.test(s)))
     assert.ok(built.estimate.findings.length >= 3)

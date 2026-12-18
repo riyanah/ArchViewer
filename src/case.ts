@@ -11,11 +11,12 @@ export function createCase(parts:Part[],registered:boolean,targets?:Record<strin
  return {parts,registered,illustrative:!!targets,axes,plan}
 }
 export type Case=ReturnType<typeof createCase>
-export function reference(){
- const {parts,targets}=sample() as {parts:Part[],targets:Record<string,Matrix4>}
+export function reference(fit?:Record<Arch,{offsetScale:number,widthBias:number}>){
+ const {parts,targets}=sample(fit) as {parts:Part[],targets:Record<string,Matrix4>}
  return createCase(parts,true,targets)
 }
-export function pose(data:Case,plan:Plan,stage:number){
+export function pose(data:Case,plan:Plan,stage:number,isolated?:string):Record<string,Matrix4>{
+ if(isolated)return {[isolated]:matrix(data.axes[isolated],plan.moves[isolated],stage/plan.stages)}
  return Object.fromEntries(Object.entries(data.axes).map(([id,frame])=>[id,matrix(frame,plan.moves[id],stage/plan.stages)]))
 }
 export type Pose=ReturnType<typeof pose>
@@ -26,7 +27,7 @@ export function location(mark:Landmark,transforms:Pose){
 }
 export const views=['Front','Right','Left','Upper occlusal','Lower occlusal','Posterior'] as const
 export type View=typeof views[number]
-export type Mode='Clinical CAD'|'Photorealistic'|'Original scan'
+export type Mode='Fast preview'|'Clinical CAD'|'Photorealistic'|'Original scan'
 export type Tool='Select'|'Translate'|'Rotate'|'Measure'|'Attachment'
 export type Overlay='None'|'Displacement'|'Occlusion'
 export interface Display {

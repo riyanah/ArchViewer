@@ -1,19 +1,21 @@
-import {lazy,Suspense,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react'
+import {Activity,lazy,Suspense,useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowLeftRight,Box,Camera,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Columns2,Diamond,Focus,FolderOpen,Image,Info,Layers2,Maximize,Minus,MousePointer2,Move3D,Orbit,Pause,Play,Plus,Redo2,Rotate3D,Ruler,Save,Scan,ShieldCheck,Square,Undo2,Waypoints,X} from 'lucide-react'
+import {Box,Camera,ChevronLeft,ChevronRight,ChevronsLeft,ChevronsRight,Columns2,Diamond,Focus,FolderOpen,Image,Info,Layers2,Maximize,Minus,MousePointer2,RotateCcw,Move3D,Pause,Play,Plus,Redo2,Rotate3D,Ruler,Save,Scan,ShieldCheck,Square,Undo2,Waypoints,X} from 'lucide-react'
 import {Vector3,type Matrix4} from 'three'
-import {Analyzer,type Result} from './analysis'
-import {createCase,download,location,pose,views,type Case,type Display,type Landmark,type Mode,type Overlay,type Pose,type Tool,type View} from './case'
+import {useAnalysis} from './analysis/useAnalysis'
+import {Brand} from './Brand'
+import {Decision,PhotoPreview} from './PhotoPreview'
+import {createCase,download,location,pose,views,type Case,type Display,type Landmark,type Mode,type Overlay,type Tool,type View} from './case'
 import type {Move,Plan} from './types'
-import {fromMatrix} from './planning'
+import {fromMatrix,numberLabel} from './planning'
 import type {DentalScene,RenderState} from './scene'
 import {Viewport} from './Viewport'
 import {Inspector,Numeric} from './Inspector'
 import {Project} from './Project'
 import {PhotoFlow, type PhotoComplete} from './intake/PhotoFlow'
-import type {PhotoSignals} from './intake/estimate'
-import {photoViews, type PhotoSet} from './intake/views'
-import {iprTotals,stageMarkers,stageSnapshot} from './stages'
+import {previewChange} from './intake/photoCase'
+import {photoViews} from './intake/views'
+import {iprTotals,stageMarkers,stageSnapshot,previewStages,stageGhosts} from './stages'
 import './style.css'
 
 const ImportDialog=lazy(()=>import('./import/Dialog'))
@@ -28,42 +30,29 @@ function ArchIcon({lower=false}:{lower?:boolean}){
  <path d="M2 16V9C6 4 18 4 22 9V16L17 18H7Z"/>
  <path d="M2 12L7 14L12 13L17 14L22 12M7 14V18M12 13V18M17 14V18"/></svg>
 }
-function Brand(){
- return <div className="brand"><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round">
- <path d="M3 27C3 13 8 4 17 4S31 13 31 27"/>
- <path d="M9 27C9 17 12 10 17 10S25 17 25 27M10 22H24"/></svg>ArchViewer</div>
-}
-function useAnalysis(data:Case,transforms:Pose,heat:boolean,paused:boolean,notice:(s:string)=>void){
- const analyzer=useRef<Analyzer|null>(null)
- const [latest,set]=useState<{transforms:Pose,result:Result}>()
- useEffect(()=>{
-  const service=new Analyzer(data.parts,data.registered);analyzer.current=service
-  return ()=>service.dispose()
- },[data])
- useEffect(()=>{
-  if(paused)return
-  let live=true
-  const timer=setTimeout(()=>analyzer.current!.analyze(transforms,heat).then(result=>{
-   if(live)set({transforms,result})
-  }).catch(e=>{if(live)notice(String(e))}),130)
-  return ()=>{live=false;clearTimeout(timer)}
- },[data,transforms,heat,paused])
- return latest?.transforms===transforms?latest.result:undefined
-}
-function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Case;load:(d:Case)=>void;photos?:PhotoSet;estimate?:PhotoSignals;summary?:string[];onNewPhotoCase?:()=>void}){
+function Workstation({data,load,photoCase,onNewPhotoCase,onReturn}:{
+ data:Case;load:(d:Case)=>void;photoCase?:PhotoComplete;onNewPhotoCase:()=>void;onReturn?:()=>void
+}){
+ const {photos,estimate,summary}=photoCase??{}
+ const [quick,setQuick]=useState(()=>!!photos&&window.matchMedia('(max-width: 939px)').matches)
+ const [outline,setOutline]=useState(!!photos)
+ const [detailed,setDetailed]=useState(!photos)
+ const [speed,setSpeed]=useState(1)
+ const [solo,setSolo]=useState<string>()
+ const [decision,setDecision]=useState(false)
  const [history,setHistory]=useState({past:[] as Plan[],plan:data.plan,future:[] as Plan[]})
  const {plan,past,future}=history
- const [selected,select]=useState<string[]>(Object.keys(data.axes).slice(0,1))
+ const [selected,select]=useState<string[]>(()=>Object.keys(data.axes).slice(0,1))
  const [universal,setUniversal]=useState(false)
  const [modal,setModal]=useState('')
  const [notice,setNotice]=useState('')
  const [stage,setStage]=useState(0)
- const [playing,play]=useState(false)
+ const [playing,play]=useState(!!photos)
  const [preset,setPreset]=useState<{view:View}>({view:'Front'})
- const [visibility,setVisibility]=useState({...both,upper:data.parts.some(p=>p.arch==='upper'),lower:data.parts.some(p=>p.arch==='lower')&&(data.registered||!data.parts.some(p=>p.arch==='upper'))})
+ const [visibility,setVisibility]=useState(()=>({...both,upper:data.parts.some(p=>p.arch==='upper'),lower:data.parts.some(p=>p.arch==='lower')&&(data.registered||!data.parts.some(p=>p.arch==='upper'))}))
  const [gums,setGums]=useState(true)
  const [projection,setProjection]=useState(true)
- const [mode,setMode]=useState<Mode>(data.illustrative?'Photorealistic':'Original scan')
+ const [mode,setMode]=useState<Mode>(photos?'Fast preview':data.illustrative?'Photorealistic':'Original scan')
  const [tool,setTool]=useState<Tool>('Select')
  const [tab,setTab]=useState(false)
  const [pins,setPins]=useState(false)
@@ -76,14 +65,14 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  const [comparison,compare]=useState<'Off'|'Overlay'|'Split'>('Off')
  const [other,setOther]=useState(0)
  const [photo,setPhoto]=useState('')
- const [showFindings,setShowFindings]=useState(!!estimate)
- const [showStageTip,setShowStageTip]=useState(!!photos)
- const [showStrip,setShowStrip]=useState(!!photos)
+ const [showFindings,setShowFindings]=useState(false)
+ const [showStrip,setShowStrip]=useState(false)
  const scene=useRef<DentalScene|null>(null),peer=useRef<DentalScene|null>(null)
+ const start=useMemo(()=>pose(data,plan,0),[data,plan.moves,plan.stages])
  const transforms=useMemo(()=>pose(data,plan,stage),[data,plan.moves,plan.stages,stage])
- const referencePose=useMemo(()=>pose(data,plan,other),[data,plan.moves,plan.stages,other])
- const result=useAnalysis(data,transforms,overlay==='Occlusion',playing,setNotice)
- const secondary=useAnalysis(data,referencePose,overlay==='Occlusion',comparison!=='Split'||!contacts&&overlay!=='Occlusion',setNotice)
+ const referencePose=useMemo(()=>other===0?start:pose(data,plan,other),[data,plan.moves,plan.stages,other,start])
+ const result=useAnalysis(data,transforms,overlay==='Occlusion',playing||quick,setNotice)
+ const secondary=useAnalysis(data,referencePose,overlay==='Occlusion',quick||comparison!=='Split'||!contacts&&overlay!=='Occlusion',setNotice)
  const unit=data.illustrative?'u':'mm'
  const has=(arch:string)=>data.parts.some(p=>p.arch===arch)
  const split=comparison==='Split'
@@ -92,7 +81,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  const showTime=(v:number)=>Math.min(plan.stages,Math.max(0,v))
  function jump(n:number){
   play(false);setStage(showTime(n))
-  if(n>0&&original)setMode('Photorealistic')
+  if(n>0&&original)setMode(photos?'Fast preview':'Photorealistic')
   if(n!==plan.stages&&(tool==='Translate'||tool==='Rotate'))setTool('Select')
  }
  function chooseMode(m:Mode){
@@ -125,6 +114,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  function chooseTool(next:Tool){
   if(next!=='Measure')setLandmarks([])
   setTool(next);setGap(0)
+  if(next!=='Select')play(false)
   if(next==='Translate'||next==='Rotate'){
    jump(plan.stages);setTab(false)
    if(selected.length!==1)setNotice('Select one unlocked tooth to manipulate its target')
@@ -135,6 +125,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
   const id=mark.id
   if(tool==='Measure'){setLandmarks(list=>list.length===1?[...list,mark]:[mark]);return}
   if(!plan.moves[id])return
+  play(false)
   select(group?selected.includes(id)?selected.filter(t=>t!==id):[id,...selected]:[id]);setTab(false)
   if(tool==='Attachment'&&!plan.moves[id].locked){
    const items={...plan.attachments}
@@ -166,32 +157,33 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
   setPreset({view:preset.view.includes('occlusal')?'Front':preset.view})
  }
  function togglePlay(){
-  if(playing){jump(Math.round(stage));return}
+  if(playing){jump(stage);return}
   if(original)setMode('Photorealistic')
   if(stage>=plan.stages)setStage(0)
   chooseTool('Select');play(true)
  }
  useEffect(()=>{
-  if(!playing)return
+  if(!playing||quick)return
   let frame=0
+  // Stage zero has already been queued by the viewport. Advance on the
+  // first callback instead of spending a second refresh on the same pose.
   const begin=performance.now()
-  function tick(now:number){
-   const next=stage+(now-begin)/480
+  function tick(){
+   const next=stage+(performance.now()-begin)*speed*(photos?plan.stages/5000:1/480)
    setStage(Math.min(plan.stages,next))
    if(next<plan.stages)frame=requestAnimationFrame(tick);else play(false)
   }
   frame=requestAnimationFrame(tick)
   return ()=>cancelAnimationFrame(frame)
- },[playing])
+ },[playing,quick,plan.stages,speed])
  useEffect(()=>{
   if(!notice)return
   const timer=setTimeout(()=>setNotice(''),5000)
   return ()=>clearTimeout(timer)
  },[notice])
- useEffect(()=>()=>{if(photo)URL.revokeObjectURL(photo)},[photo])
- useEffect(()=>{setShowFindings(!!estimate)},[estimate])
- useEffect(()=>{setShowStageTip(!!photos)},[photos])
+ useEffect(()=>()=>{if(photo&&(!photos||!Object.values(photos).includes(photo)))URL.revokeObjectURL(photo)},[photo,photos])
  useEffect(()=>{
+  if(quick)return
   function key(e:KeyboardEvent){
    if(modal||(e.target as HTMLElement).matches('input, select, textarea'))return
    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey)}
@@ -199,10 +191,10 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
    else if(e.key==='ArrowLeft')jump(Math.ceil(stage)-1)
    else if(e.key===' '&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();togglePlay()}
    else if(e.key==='Escape'){
+    if(decision){setDecision(false);return}
     if(photo){setPhoto('');return}
     if(showStrip&&photos){setShowStrip(false);return}
     if(showFindings&&estimate){setShowFindings(false);return}
-    if(showStageTip){setShowStageTip(false);return}
     chooseTool('Select')
    }
   }
@@ -210,7 +202,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  })
  function screenshot(){
   const canvas=document.createElement('canvas')
-  const list=[...document.querySelectorAll<HTMLCanvasElement>('canvas.model')]
+  const list=[...document.querySelectorAll<HTMLCanvasElement>('canvas.model')].filter(c=>c.clientWidth)
   canvas.width=list.reduce((w,c)=>w+c.width,0);canvas.height=list[0].height
   const ctx=canvas.getContext('2d')!
   let offset=0
@@ -223,41 +215,74 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
   })
   canvas.toBlob(b=>{if(b)download(b,'ArchViewer.png')})
  }
- const state:RenderState={mode,projection,visibility,gums,tool,selected,overlay,pins,contacts,landmarks,attachments,gap,result,plan,transforms,comparison:comparison==='Overlay'?referencePose:undefined}
+ const markers=useMemo(()=>detailed?stageMarkers(plan).filter(m=>m.kind!=='ipr'||tab||pins):[],[detailed,plan,tab,pins])
+ const iprSum=useMemo(()=>iprTotals(plan,data),[plan,data])
+ // The comparison pane and movement chart have no per-frame work while playing.
+ const comparisonState=useMemo<RenderState>(()=>({
+  mode,projection,visibility,gums,overlay,contacts,attachments,gap,plan,
+  result:secondary,transforms:referencePose,pins:false,tool:'Select',selected:[],landmarks:[]
+ }),[mode,projection,visibility,gums,overlay,contacts,attachments,gap,plan,secondary,referencePose])
+ const referenceView=useMemo(()=>split&&<Viewport data={data} preset={preset} universal={universal}
+  scene={peer} peer={scene} state={comparisonState} onPick={()=>{}} onPair={()=>{}}
+  caption={other===0?"Start · Stage 0":`Reference · Stage ${other}`}/>,[split,data,preset,universal,comparisonState,other])
+ // Only the contact tab reads stage time. Keep the editor and numeric
+ // inputs mounted without reconciling them on every animation frame.
+ const inspectorStage=tab?stage:0
+ const inspector=useMemo(()=><Inspector data={data} plan={plan} edit={edit} commit={target} stage={inspectorStage} selected={selected} select={select} universal={universal} setUniversal={setUniversal} table={()=>setModal('Movement table')} contacts={tab} setContacts={setTab} result={result} showPins={pins} togglePins={ipr} pair={pair} setPair={setPair}/>,
+  [data,history,inspectorStage,selected,universal,tab,result,pins,pair,tool,original,photos])
+ function preview(id?:string){
+  play(false)
+  setSolo(id)
+  if(id&&data.parts.some(p=>p.id===id&&!visibility[p.arch]))camera('Front')
+  setQuick(true)
+ }
+ if(quick&&photoCase)return <PhotoPreview {...photoCase} plan={plan} initialStage={stage} initialView={preset.view}
+  autoplay={playing} initialTooth={solo} attachments={attachments} ghost={outline} setGhost={setOutline} onNew={onNewPhotoCase}
+  onEditor={(n,view,id)=>{
+   setQuick(false);setSolo(undefined);jump(n)
+   if(view!==preset.view||id&&data.parts.some(p=>p.id===id&&!visibility[p.arch]))camera(view)
+   if(id){select([id]);setTab(false)}
+  }}/>
+ const change=estimate&&(plan.moves===data.plan.moves?previewChange(estimate):'Showing your edited movements.')
+ const comparisonPose=comparison==='Overlay'?referencePose:!split&&outline&&!original?stageGhosts(start,transforms):undefined
+ const state:RenderState={mode,projection,visibility,gums,tool,selected,overlay,pins,contacts,landmarks,attachments,gap,result,plan,transforms,comparison:comparisonPose}
  const points=landmarks.map(m=>location(m,transforms))
  const d=points[1]?.clone().sub(points[0])
- const ipr=()=>{setPins(!pins);setGap(0);if(!pins)setTab(true)}
+ function ipr(){play(false);setPins(!pins);setGap(0);if(!pins)setTab(true)}
  const viewProps={data,preset,universal,onPick:pick,onPair,onEdit}
  const collisionCount=result?.contacts.filter(c=>c.intersects).length
- const ticks=Array.from({length:Math.min(20,plan.stages)+1},(_,i)=>Math.round(i*plan.stages/Math.min(20,plan.stages)))
+ const ticks=detailed?Array.from({length:Math.min(32,plan.stages)+1},(_,i)=>Math.round(i*plan.stages/Math.min(32,plan.stages))):previewStages(plan.stages)
  const snap=stageSnapshot(plan,stage)
- const markers=stageMarkers(plan)
- const iprSum=iprTotals(plan,data)
- return <main className="workstation">
+
+ return <main className={photos?"workstation editor photo-editor":"workstation editor"}>
   <header className="topbar">
    <Brand/><span className="divider"/>
-   <strong>{photos?'Photo case review':data.illustrative?'Reference dentition':'Local scan'}</strong>
-   <span className={data.illustrative||photos?'badge':'badge scan'}>{photos?'Estimated from photos · illustrative':data.illustrative?'Illustrative · unscaled':canBite?'Registered · mm':'Scan · mm'}</span>
+   <strong>{photos?'Treatment viewer':data.illustrative?'Reference dentition':'Local scan'}</strong>
+   <span className={data.illustrative||photos?'badge':'badge scan'}>{photos?'Photo estimate · Non-metric':data.illustrative?'Illustrative · unscaled':canBite?'Registered · mm':'Scan · mm'}</span>
    <span className="spacer"/>
    <span className="local"><ShieldCheck/>Local only</span><span className="divider"/>
-   {onNewPhotoCase&&<Btn name="New photo case" click={onNewPhotoCase}><Camera/>New photo case</Btn>}
-   <Btn name="Import scans" click={()=>setModal('Import')}><FolderOpen/>Import</Btn>
-   <Btn name="Save & export" cls="primary" click={()=>setModal('Save & export')}><Save/>Save & export</Btn>
+   {photos&&<Btn name="Quick preview" cls="quick-switch" click={()=>preview()}><Focus/>Quick preview</Btn>}
+   {onReturn&&<Btn name="Back to photo case" click={onReturn}><ChevronLeft/>Photo case</Btn>}
+   {onNewPhotoCase&&<Btn name="New photo case" click={onNewPhotoCase}><Camera/><span>New case</span></Btn>}
+   <Btn name="Import scans" click={()=>setModal('Import')}><FolderOpen/><span>Import</span></Btn>
+   <Btn name="Save & export" cls="primary" click={()=>setModal('Save & export')}><Save/><span>Save & export</span></Btn>
    <Btn name="About ArchViewer" click={()=>setModal('About ArchViewer')}><Info/></Btn>
+   {photos&&<span className="compact-limit">Estimated from photos · Non-metric · Not a clinical prescription</span>}
   </header>
-  <div className="toolbar">
+  <div className="toolbar" aria-label="Planning tools">
    <Btn name="Undo" disabled={!past.length} click={()=>undo()}><Undo2/></Btn>
    <Btn name="Redo" disabled={!future.length} click={()=>undo(true)}><Redo2/></Btn>
    <span className="divider"/>
    {actions.map(([name,Icon])=><Btn key={name} name={name} active={tool===name} click={()=>chooseTool(tool===name?'Select':name)}><Icon/><span>{name}</span></Btn>)}
    <span className="divider"/>
    <Btn name="IPR" active={pins} click={ipr}><Diamond/>IPR</Btn>
-   <Btn name="Contact markers" active={contacts} click={()=>{setContacts(!contacts);setGap(0)}}><Waypoints/>Contacts</Btn>
+   <Btn name="Contact markers" active={contacts} click={()=>{play(false);setContacts(!contacts);setGap(0)}}><Waypoints/><span className="contacts-label">Contacts</span></Btn>
    <span className="spacer"/>
    <select aria-label="Surface analysis" value={overlay} onChange={e=>{setOverlay(e.target.value as Overlay);setGap(0);if(original)setMode('Photorealistic')}}>
     <option value="None">Surface analysis</option><option>Displacement</option><option disabled={!canBite}>Occlusion</option>
    </select>
    <select aria-label="Material" value={mode} onChange={e=>chooseMode(e.target.value as Mode)}>
+    {photos&&<option value="Fast preview">Fast WebGL</option>}
     {modes.map(m=><option value={m} key={m}>{m==='Original scan'&&data.illustrative?'Source model':m}</option>)}
    </select>
    <Btn name="Screenshot" click={screenshot}><Camera/></Btn>
@@ -265,8 +290,8 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
   <div className="workarea">
   <div className="workspace">
    <div className="viewport">
-    <Viewport {...viewProps} scene={scene} peer={peer} state={state} caption={split?`Stage ${+stage.toFixed(1)}`:undefined}/>
-    {split&&<Viewport {...viewProps} scene={peer} peer={scene} state={{...state,result:secondary,transforms:referencePose,pins:false,tool:'Select',selected:[],landmarks:[]}} onPick={()=>{}} caption={`Stage ${other} · Reference`}/>}
+    <Viewport {...viewProps} scene={scene} peer={peer} state={state} caption={split?(stage===plan.stages&&photos?"Estimated finish":`Stage ${+stage.toFixed(1)}`):undefined}/>
+    {referenceView}
     <div className="presets rail">
      {views.map(v=><Btn key={v} name={v} active={preset.view===v} disabled={v.includes('occlusal')&&!has(v.split(' ')[0].toLowerCase())} click={()=>camera(v)}>
       {v==='Upper occlusal'?'Upper':v==='Lower occlusal'?'Lower':v}</Btn>)}
@@ -293,7 +318,6 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
      </aside>}
     {photo?<div className="photo"><img src={photo} alt="Local reference only"/><Btn name="Close reference" cls="overlay-close" click={()=>setPhoto('')}><X/></Btn></div>:null}
     <div className="viewInfo">
-     {photos&&!photo&&stage===0&&showStageTip&&<div className="tip">ClinCheck-style results · Stage 0 preserves estimated pretreatment · Geometry tuned from photo cues · still illustrative / non-metric<button type="button" className="overlay-close" aria-label="Dismiss tip" onClick={()=>setShowStageTip(false)}><X/></button></div>}
      {notice&&<div role="status">{notice}</div>}
      {tool==='Measure'&&<div>{d?`Width |ΔX| ${Math.abs(d.x).toFixed(2)} · Vertical ΔY ${d.y.toFixed(2)} · AP ΔZ ${d.z.toFixed(2)} ${unit}`:'Pick two surface landmarks · lower then upper incisal edge for bite offsets'}</div>}
      {tool==='Attachment'&&<div>Click a tooth surface to place or remove a planning attachment</div>}
@@ -303,6 +327,7 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
      {gap>0&&<div>Display separation only · {gap} {unit}</div>}
     </div>
     <div className="viewBottom">
+     {photos&&selected.length===1&&<Btn name="Replay this tooth" click={()=>preview(selected[0])}><Play/>Replay tooth {numberLabel(selected[0],universal)}</Btn>}
      <label className="reference" title="Local photograph · visual reference only"><Image/>Reference<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f)setPhoto(URL.createObjectURL(f));e.target.value=''}}/></label>
      {canBite&&<label>Open bite <input aria-label="Display separation" type="range" value={gap} min="0" max="14" step=".5" disabled={pins||contacts||overlay!=='None'||tool!=='Select'||original||!visibility.upper||!visibility.lower} onChange={e=>setGap(+e.target.value)}/></label>}
     </div>
@@ -312,14 +337,30 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
       {photoViews.map(v=><button key={v.id} type="button" aria-pressed={photo===photos[v.id]} title={`${v.label} · ${v.hint}`} onClick={()=>setPhoto(photo===photos[v.id]?'':photos[v.id])}>
         <img src={photos[v.id]} alt={v.label}/><span>{v.label}</span>
       </button>)}
-      {estimate&&!showFindings&&<button type="button" className="strip-findings" title="Show photo estimate findings" onClick={()=>setShowFindings(true)}>Findings</button>}
-      <Btn name="Hide photos" cls="strip-hide" click={()=>setShowStrip(false)}><X/></Btn>
+       <Btn name="Hide photos" cls="strip-hide" click={()=>setShowStrip(false)}><X/></Btn>
      </div>}
-    <div className="row">
-     <strong>Stage <b>{String(Math.round(stage)).padStart(2,'0')}</b> <span>/ {plan.stages}</span></strong>
-     {photos&&!showStrip&&<Btn name="Show photos" click={()=>setShowStrip(true)}><Image/>Photos</Btn>}
-     <span className="stage-meta" title="Active moves and scheduled IPR at this stage">{snap.active.length} moving · {snap.starting.length?`${snap.starting.length} start · `:''}{snap.ending.length?`${snap.ending.length} end · `:''}{iprSum.count?`IPR ${iprSum.total.toFixed(2)} mm`:'no IPR'}</span>
+    {photos&&<div className="row case-tools">
+     <span className="change">{change}</span>
      <span className="spacer"/>
+     <Btn name="Photos" active={showStrip} click={()=>{setShowStrip(!showStrip);if(showStrip)setPhoto('')}}><Image/>Photos</Btn>
+     <Btn name="Findings" active={showFindings} click={()=>setShowFindings(!showFindings)}><Info/>Findings</Btn>
+     <Btn name="If you continued" active={decision} click={()=>setDecision(!decision)}>If you continued <ChevronRight/></Btn>
+    </div>}
+    {decision&&change&&<Decision change={change}/>}
+    <div className="row stage-tools">
+     <strong>Stage <b>{String(Math.round(stage)).padStart(2,'0')}</b> <span>/ {plan.stages}</span></strong>
+     {photos&&<Btn name="All stages" active={detailed} click={()=>setDetailed(!detailed)}>All stages</Btn>}
+     <span className="stage-meta" title="Stage activity">
+      {stage===0?'Starting position':stage===plan.stages?(photos?'Estimated finish':'Final position'):`${snap.active.length} moving`}
+      {detailed&&stage>0&&stage<plan.stages&&snap.starting.length>0&&` · ${snap.starting.length} start`}
+      {detailed&&stage>0&&stage<plan.stages&&snap.ending.length>0&&` · ${snap.ending.length} end`}
+      {(pins||tab)&&iprSum.count>0&&` · IPR ${iprSum.total.toFixed(2)} mm`}
+     </span>
+     <span className="spacer"/>
+     {photos&&<Btn name="Start outline" active={outline&&!split&&comparison==='Off'&&!original} click={()=>{
+      if(original)setMode('Fast preview')
+      setOutline(!outline||comparison!=='Off'||original);compare('Off')
+     }}><Layers2/>Start outline</Btn>}
      {comparison!=='Off'&&<label>Compare with <Numeric title="Comparison stage" min={0} max={plan.stages} value={other} onChange={v=>setOther(Math.round(v))} digits={0} step={1}/></label>}
      <Btn name="Superimpose" active={comparison==='Overlay'} click={()=>{compare(comparison==='Overlay'?'Off':'Overlay');if(original)setMode('Photorealistic')}}><Layers2/>Superimpose</Btn>
      <Btn name="Split view" active={split} click={()=>{compare(split?'Off':'Split');if(original)setMode('Photorealistic')}}><Columns2/>Split</Btn>
@@ -328,42 +369,54 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
     </div>
     <div className="row playback">
      <Btn name="Initial" click={()=>jump(0)}><ChevronsLeft/></Btn><Btn name="Previous" click={()=>jump(Math.ceil(stage)-1)}><ChevronLeft/></Btn>
-     <Btn name={playing?'Pause':'Play'} cls="play" click={togglePlay}>{playing?<Pause/>:<Play/>}</Btn>
+     <Btn name={playing?'Pause':stage===plan.stages?'Replay':'Play'} cls="play" click={togglePlay}>{playing?<Pause/>:stage===plan.stages?<RotateCcw/>:<Play/>}</Btn>
      <Btn name="Next" click={()=>jump(Math.floor(stage)+1)}><ChevronRight/></Btn><Btn name="Final" click={()=>jump(plan.stages)}><ChevronsRight/></Btn>
-     <div className="track" style={{'--progress':`${stage/plan.stages*100}%`} as CSSProperties}>
-      <input aria-label="Treatment stage" type="range" min={0} max={plan.stages} step={1} value={stage} onChange={e=>jump(+e.target.value)}/>
+     <button className="speed" title="Playback speed" aria-label="Playback speed" onClick={()=>setSpeed(speed===1?2:speed===2?0.5:1)}>{speed}×</button>
+     <div className={detailed?"track":"track short"} style={{'--progress':`${stage/plan.stages*100}%`} as CSSProperties}>
+      <input aria-label="Treatment stage" type="range" min={0} max={plan.stages} step={detailed?1:"any"} value={stage} onChange={e=>jump(+e.target.value)}
+       aria-valuetext={`Stage ${+stage.toFixed(1)}`}
+       onKeyDown={e=>{
+        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+         e.preventDefault()
+         jump(e.key==='ArrowLeft'?Math.ceil(stage)-1:Math.floor(stage)+1)
+        }
+       }}/>
       <ol className="markers" aria-label="Stage activity markers">
        {markers.map(m=><li key={`${m.kind}-${m.stage}-${m.label}`} style={{left:`${100*m.stage/plan.stages}%`}} className={m.kind} title={m.label}/>)}
       </ol>
-      <div>{ticks.map(n=><button key={n} style={{left:`${100*n/plan.stages}%`}} className={n<=stage?'past':''} onClick={()=>jump(n)}>{n===0?'Start':n===plan.stages?'Final':n}</button>)}</div>
+      <div>{ticks.map(n=><button key={n} style={{left:`${100*n/plan.stages}%`}} className={n<=stage?'past':''} onClick={()=>jump(n)}>{n===0?'Start':n===plan.stages?!detailed?'Estimated finish':'Final':detailed?n:'Stage '+n}</button>)}</div>
      </div>
     </div>
    </section>
   </div>
-  <Inspector data={data} plan={plan} edit={edit} commit={target} stage={stage} selected={selected} select={select} universal={universal} setUniversal={setUniversal} table={()=>setModal('Movement table')} contacts={tab} setContacts={setTab} result={result} showPins={pins} togglePins={ipr} pair={pair} setPair={setPair}/>
+  {inspector}
   </div>
   <footer className="statusbar">
    <span><i/> {Object.keys(data.axes).length} teeth</span>
    <button onClick={()=>setTab(true)}>{playing?'Analysis paused':collisionCount===undefined?'Analyzing surfaces…':`${collisionCount} surface intersections`}</button>
    <span>{projection?'Perspective':'Orthographic'}</span><span className="spacer"/>
-   <span>Research use only · Geometric simulation, not a clinical prediction</span>
+   <span className="limits">{photos?'Estimated from photos · Non-metric · Not a clinical prescription':'Research use only · Geometric simulation, not a clinical prediction'}</span>
   </footer>
-  {modal==='Import'?<Suspense fallback={<div>Opening import…</div>}><ImportDialog onClose={()=>setModal('')} onLoad={(parts,registered)=>load(createCase(parts,registered))}/></Suspense>:modal&&<Project {...{data,plan,stage,modal,universal}} close={()=>setModal('')} restore={commit} notice={setNotice} loadMaps={async f=>{await scene.current?.loadMaps(f);await peer.current?.loadMaps(f);setMode('Photorealistic')}}/>}
+  {modal==='Import'?<Suspense fallback={<div>Opening import…</div>}><ImportDialog onClose={()=>setModal('')} onLoad={(parts,registered)=>{setModal('');play(false);load(createCase(parts,registered))}}/></Suspense>:modal&&<Project {...{data,plan,stage,modal,universal}} close={()=>setModal('')} restore={commit} notice={setNotice} loadMaps={async f=>{await scene.current?.loadMaps(f);await peer.current?.loadMaps(f);setMode('Photorealistic')}}/>}
  </main>
 }
 function App(){
- const [session,setSession]=useState<{phase:'intake'}|{phase:'results';data:Case;serial:number;photos:PhotoSet;estimate:PhotoSignals;summary:string[]}>({phase:'intake'})
- if(session.phase==='intake'){
-  return <PhotoFlow onComplete={(result:PhotoComplete)=>setSession({phase:'results',data:result.data,serial:0,photos:result.photos,estimate:result.estimate,summary:result.summary})}/>
+ const [session,setSession]=useState<PhotoComplete>()
+ const [scan,setScan]=useState<Case>()
+ const photos=session?.photos
+ useEffect(()=>()=>{
+  if(photos)for(const url of Object.values(photos))if(url.startsWith('blob:'))URL.revokeObjectURL(url)
+ },[photos])
+ function reset(){
+  setScan(undefined)
+  setSession(undefined)
  }
- return <Workstation
-  key={session.serial}
-  data={session.data}
-  photos={session.photos}
-  estimate={session.estimate}
-  summary={session.summary}
-  onNewPhotoCase={()=>setSession({phase:'intake'})}
-  load={data=>setSession({...session,data,serial:session.serial+1})}
- />
+ if(!session)return <PhotoFlow onComplete={setSession}/>
+ return <>
+  <Activity mode={scan?'hidden':'visible'}>
+   <Workstation data={session.data} photoCase={session} onNewPhotoCase={reset} load={setScan}/>
+  </Activity>
+  {scan&&<Workstation key={scan.parts[0].geometry.uuid} data={scan} onNewPhotoCase={reset} onReturn={()=>setScan(undefined)} load={setScan}/>}
+ </>
 }
 createRoot(document.getElementById('app')!).render(<App/>)

@@ -1,19 +1,20 @@
 import {useEffect, useRef, useState} from 'react'
 import {ArrowLeft, ArrowRight, Camera, Check, ImagePlus, ShieldCheck, Sparkles, X} from 'lucide-react'
 import type {Case} from '../case'
+import {readPhoto, type ViewSignals} from './estimate'
 import {photoCaseFromSet, type PhotoCaseResult} from './photoCase'
 import {
   demoPhotoPaths,
   guideCopy,
   guideOrder,
   photoViews,
-  planningSteps,
   type PhotoSet,
   type PhotoViewId,
 } from './views'
+import {warmSurfaces} from '../enamel.js'
 import './photoFlow.css'
 
-type Phase = 'landing' | 'guide' | 'review' | 'planning'
+type Phase = 'landing' | 'guide' | 'review'
 
 export type PhotoComplete = {photos: PhotoSet; data: Case; estimate: PhotoCaseResult['estimate']; summary: string[]}
 
@@ -45,10 +46,9 @@ export function PhotoFlow({onComplete}: Props) {
   const [photos, setPhotos] = useState<Partial<PhotoSet>>(emptyPhotos)
   const [guideIndex, setGuideIndex] = useState(0)
   const [error, setError] = useState('')
-  const [step, setStep] = useState(0)
-  const [progress, setProgress] = useState(0)
+  const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const urls = useRef<string[]>([])
+  const cues = useRef(new Map<string, ViewSignals>())
 
   const viewId = guideOrder[guideIndex]
   const copy = guideCopy[viewId]
@@ -57,55 +57,26 @@ export function PhotoFlow({onComplete}: Props) {
   const doneCount = guideOrder.filter(id => photos[id]).length
 
   useEffect(() => () => {
-    for (const url of urls.current) URL.revokeObjectURL(url)
+    for (const url of cues.current.keys()) URL.revokeObjectURL(url)
   }, [])
 
-  const complete = useRef(onComplete)
-  complete.current = onComplete
-  const snapshot = useRef(photos)
-  snapshot.current = photos
-
-  useEffect(() => {
-    if (phase !== 'planning') return
-    setStep(0)
-    setProgress(0)
+  async function openPreview(set: PhotoSet) {
+    setBusy(true)
+    void warmSurfaces()
     setError('')
-    const started = performance.now()
-    const minMs = 2800
-    let frame = 0
-    let finished: PhotoComplete | null = null
-    let cancelled = false
-
-    const set = snapshot.current as PhotoSet
-    photoCaseFromSet(set)
-      .then(result => {
-        if (cancelled) return
-        finished = {photos: set, data: result.data, estimate: result.estimate, summary: result.summary}
-      })
-      .catch(err => {
-        if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Photograph analysis failed')
-        setPhase('review')
-      })
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - started) / minMs)
-      setProgress(Math.round(t * 100))
-      setStep(Math.min(planningSteps.length - 1, Math.floor(t * planningSteps.length)))
-      if (t < 1 || !finished) {
-        frame = requestAnimationFrame(tick)
-        return
-      }
-      complete.current(finished)
+    try {
+      const result = await photoCaseFromSet(set, cues.current)
+      // The case owns these URLs until the user starts over.
+      for (const url of Object.values(set)) cues.current.delete(url)
+      onComplete({photos: set, ...result})
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read the photos')
+      setBusy(false)
+      setPhase('review')
     }
-    frame = requestAnimationFrame(tick)
-    return () => {
-      cancelled = true
-      cancelAnimationFrame(frame)
-    }
-  }, [phase])
+  }
 
-  function assign(id: PhotoViewId, file: File | null) {
+  async function assign(id: PhotoViewId, file: File | null) {
     if (!file) return
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
       setError('Use JPEG, PNG or WebP photographs.')
@@ -116,12 +87,32 @@ export function PhotoFlow({onComplete}: Props) {
       return
     }
     setError('')
+    // Decode as we go so the fifth upload only has one photo left to read.
+    setBusy(true)
+    let view: ViewSignals
+    try {
+      view = await readPhoto(file, id)
+    } catch {
+      setError('Could not read this photo. Try another JPEG, PNG or WebP.')
+      setBusy(false)
+      return
+    }
+    release(id)
     const url = URL.createObjectURL(file)
-    urls.current.push(url)
-    setPhotos(prev => ({...prev, [id]: url}))
+    cues.current.set(url, view)
+    const updated = {...photos, [id]: url}
+    setPhotos(updated)
+    if (photoViews.every(v => updated[v.id])) void openPreview(updated as PhotoSet)
+    else setBusy(false)
+  }
+
+  function release(id: PhotoViewId) {
+    const url = photos[id]
+    if (url && cues.current.delete(url)) URL.revokeObjectURL(url)
   }
 
   function clear(id: PhotoViewId) {
+    release(id)
     setPhotos(prev => {
       const next = {...prev}
       delete next[id]
@@ -129,24 +120,10 @@ export function PhotoFlow({onComplete}: Props) {
     })
   }
 
-  async function loadDemo() {
-    setError('')
-    const loaded = {} as PhotoSet
-    await Promise.all(photoViews.map(async v => {
-      const res = await fetch(demoPhotoPaths[v.id])
-      if (!res.ok) throw new Error(`Could not load demo ${v.label}`)
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      urls.current.push(url)
-      loaded[v.id] = url
-    }))
-    setPhotos(loaded)
-    setPhase('review')
-  }
-
   function startGuide() {
     setError('')
     setGuideIndex(0)
+    void warmSurfaces()
     setPhase('guide')
   }
 
@@ -180,39 +157,9 @@ export function PhotoFlow({onComplete}: Props) {
     />
   )
 
-  if (phase === 'planning') {
-    return (
-      <div className="photo-flow planning">
-        <div className="planning-card">
-          <div className="planning-orbit" aria-hidden>
-            <span/><span/><span/>
-          </div>
-          <p className="eyebrow">Estimating movement</p>
-          <h1>Building your clear-aligner style preview</h1>
-          <p className="lede">Photos stay on this device. We’re estimating staged tooth moves from the views you just added.</p>
-          <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-            <i style={{width: `${progress}%`}}/>
-          </div>
-          <div className="progress-meta">
-            <span>{planningSteps[step]}</span>
-            <strong>{progress}%</strong>
-          </div>
-          <ul className="thumb-strip" aria-label="Submitted photographs">
-            {guideOrder.map(id => (
-              <li key={id}>
-                <img src={photos[id]} alt={guideCopy[id].title}/>
-                <span>{guideCopy[id].title}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    )
-  }
-
   if (phase === 'landing') {
     return (
-      <div className="photo-flow landing">
+      <div className="photo-flow landing" inert={busy} aria-busy={busy}>
         <header className="intake-top soft">
           <BrandMark/>
           <span className="local-pill"><ShieldCheck/> Runs locally</span>
@@ -222,18 +169,18 @@ export function PhotoFlow({onComplete}: Props) {
             <p className="eyebrow">Photo case · no office scan required</p>
             <h1>Upload photos. Simulate clear-aligner tooth movement.</h1>
             <p className="lede hero-lede">
-              Five phone photos — <strong>from photos only</strong> — become a staged Invisalign-style preview. Scrub pretreatment to final before you ever get office scans.
+              Five phone photos — <strong>from photos only</strong> — become a staged clear-aligner preview. Scrub from start to estimated finish before you ever get office scans.
             </p>
             <ul className="pitch-list">
               <li><Check/> From photos only — no scanner appointment first</li>
-              <li><Check/> Estimated 3D plan you can scrub like a ClinCheck</li>
+              <li><Check/> See how individual teeth could move in 3D</li>
               <li><Check/> Useful early — scans can come later if you move forward</li>
             </ul>
             <div className="intake-actions">
               <button type="button" className="solid xl" onClick={startGuide}>
                 Upload photos <ArrowRight/>
               </button>
-              <button type="button" className="ghost" onClick={() => loadDemo().catch(e => setError(String(e)))}>
+              <button type="button" className="ghost" disabled={busy} onClick={() => {setPhotos(demoPhotoPaths); void openPreview(demoPhotoPaths)}}>
                 <Sparkles/> Try sample photos
               </button>
             </div>
@@ -294,7 +241,7 @@ export function PhotoFlow({onComplete}: Props) {
 
   if (phase === 'review') {
     return (
-      <div className="photo-flow review">
+      <div className="photo-flow review" inert={busy} aria-busy={busy}>
         <header className="intake-top soft">
           <BrandMark/>
           <span className="step-chip">{doneCount} / 5 ready</span>
@@ -321,7 +268,7 @@ export function PhotoFlow({onComplete}: Props) {
             <button type="button" className="ghost" onClick={() => { setGuideIndex(Math.max(0, guideOrder.length - 1)); setPhase('guide') }}>
               <ArrowLeft/> Back
             </button>
-            <button type="button" className="solid xl" disabled={!ready} onClick={() => setPhase('planning')}>
+            <button type="button" className="solid xl" disabled={!ready || busy} onClick={() => openPreview(photos as PhotoSet)}>
               Simulate movements <ArrowRight/>
             </button>
           </div>
@@ -334,7 +281,7 @@ export function PhotoFlow({onComplete}: Props) {
 
   // Guided one-photo-at-a-time flow
   return (
-    <div className="photo-flow guide">
+    <div className="photo-flow guide" inert={busy} aria-busy={busy}>
       <header className="intake-top soft">
         <BrandMark/>
         <span className="step-chip">Photo {guideIndex + 1} of {guideOrder.length}</span>

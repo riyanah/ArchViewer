@@ -47,12 +47,3 @@ export const demoPhotoPaths: PhotoSet = {
   top: '/demo-photos/top.jpg',
   bottom: '/demo-photos/bottom.jpg',
 }
-
-export const planningSteps = [
-  'Reading submitted photographs…',
-  'Estimating arch form and crowding…',
-  'Building pretreatment tooth positions…',
-  'Generating staged alignment sequence…',
-  'Checking contacts and gingival margins…',
-  'Preparing ClinCheck-style review…',
-]

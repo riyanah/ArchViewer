@@ -178,3 +178,108 @@ body{margin:0}
 .modal [role=alert]{color:#ff9489}
 @media(max-width:1250px){.toolbar button span{display:none}.workarea{grid-template-columns:minmax(0,1fr) 303px}.timeline{padding-inline:13px}.timeline .row{gap:3px}.track button:nth-child(even):not(:last-child){font-size:0}.rail button{padding:0 9px}.local{display:none}}
 @media(max-height:820px){.workstation{grid-template-rows:48px 42px minmax(0,1fr) 24px}.chart,.edit,.summary{padding:10px 14px}.minor{margin:9px 0 4px}.tabs button{height:39px}.quantity{min-height:33px}.timeline{padding-block:7px 11px}.playback{margin-top:5px}.fold .sectionTitle{height:34px}.dentition.upper{margin-top:3px}.inspector footer{padding:8px 14px}}
+
+/* The workstation keeps its editing controls in both rendering modes. */
+.workstation .quick-switch { color: var(--accent); border-color: #346366; background: #19343c }
+.editor .viewport { background: radial-gradient(ellipse, #384957, #263442 70%, #202b37) }
+.editor .view { background: transparent }
+.editor .rail, .editor .viewBottom { box-shadow: 0 3px 12px #0c141c30; border-color: #485967; border-radius: 8px }
+.editor .rail button[aria-pressed=true] { color: #76f3df }
+.editor .presets button[aria-pressed=true] { background: #285056 }
+.editor .topbar { gap: 9px }
+.editor .compact-limit { display: none }
+.editor .toolbar .contacts-label { display: inline }
+.editor button { transition: background-color .12s, color .12s, border-color .12s }
+.editor .viewBottom button { font-size: 11px; color: var(--accent); padding-inline: 6px }
+.editor .viewBottom button svg { width: 14px }
+.editor .timeline { padding-block: 0 15px }
+.editor .case-tools { color: #bdccda; border-bottom: 1px solid var(--line); padding: 4px 0; margin-bottom: 3px }
+.editor .case-tools .change { font-weight: 500; color: #d9e6ef }
+.editor .case-tools button:last-child svg { width: 14px; transition: transform .14s }
+.editor .case-tools button[aria-pressed=true]:last-child svg { transform: rotate(90deg) }
+.editor .decision { border-bottom: 1px solid var(--line); padding-inline: 6px; color: #b4c5d4; max-height: 23vh; overflow: auto }
+.editor .decision strong { white-space: normal; font-size: 13px }
+.editor .stage-tools { padding-top: 5px; justify-content: flex-start }
+.editor .stage-meta { overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.editor .stage-tools button { font-size: 12px }
+.editor .stage-tools button[aria-label="All stages"] { border-color: var(--line) }
+.editor .track.short button { font-size: 12px }
+.editor .track.short button::before { height: 6px; width: 2px }
+.editor .track.short button.past::before { background: #58dfcf99 }
+.editor .playback .speed { margin-left: 8px; width: 40px; font-size: 12px; color: #c6d7e7; border-color: #3b4b5b; min-height: 26px }
+.editor .photo-case-strip { margin: 8px 0 0 }
+.editor .view .overlay { pointer-events: none }
+@media (max-width: 1120px) {
+  .editor .topbar > strong, .editor .topbar .divider, .editor .stage-tools .divider { display: none }
+  .editor .stage-tools button { padding-inline: 5px }
+  .editor .stage-tools label { gap: 4px }
+  .editor .stage-tools .stage-meta { display: none }
+  .editor .stage-tools svg { display: none }
+}
+@media (max-width: 939px) {
+  .workstation.editor { min-width: 0; height: auto; min-height: 100dvh; grid-template-rows: auto auto auto auto }
+  .editor .topbar { padding: 7px 10px; flex-wrap: wrap; gap: 4px }
+  .editor .compact-limit { display: block; color: #afbfce; flex-basis: 100%; font-size: clamp(9px,2.8vw,12px); text-align: center }
+  .photo-editor .statusbar .limits { display: none }
+  .editor .topbar .badge, .editor .topbar button span { display: none }
+  .editor .toolbar { flex-wrap: wrap; justify-content: center; gap: 3px; padding: 5px 8px }
+  .editor .toolbar > * { flex-shrink: 0 }
+  .editor .toolbar .spacer { display: none }
+  .editor .toolbar button { padding-inline: 7px }
+  .editor .toolbar .divider { margin-inline: 2px }
+  .editor .toolbar select { margin-right: 0 }
+  .editor .viewBottom label { white-space: nowrap }
+  .editor .workarea { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto }
+  .editor .workspace { grid-template-rows: clamp(360px,53dvh,650px) auto }
+  .editor .inspector { border: 0; border-top: 1px solid var(--line) }
+  .editor .inspector .scroll { overflow: visible }
+  .editor .stage-tools, .editor .case-tools, .editor .statusbar { flex-wrap: wrap }
+  .editor .statusbar { padding: 9px; gap: 6px }
+  .editor .presets { top: 8px }
+  .editor .navigation { right: 5px }
+  .editor .visibility { left: 5px }
+  .editor .navigation, .editor .visibility { gap: 0 }
+  .editor .navigation button, .editor .visibility button { width: 27px; height: 30px }
+  .editor .playback { flex-wrap: wrap; height: auto; justify-content: center; gap: 3px }
+  .editor .track { flex-basis: 100%; margin-top: 6px }
+  .editor .photo-findings { width: calc(100% - 36px); right: 18px; max-height: 72% }
+  .editor .stage-tools .spacer { display: none }
+  .editor .viewBottom { bottom: 5px; gap: 2px; padding: 2px 4px }
+  .editor .viewBottom input[type=range] { width: 52px }
+  .editor .case-tools .change { flex-basis: 100%; padding-top: 5px }
+}
+@media (max-width: 580px) {
+  .editor .topbar .brand { font-size: 15px; gap: 3px }
+  .editor .topbar .brand svg { width: 24px }
+  .editor .topbar button { padding-inline: 5px }
+  .editor .topbar button[aria-label="About ArchViewer"] { padding-inline: 1px }
+  .editor .presets button { font-size: 11px; padding-inline: 5px }
+  .editor .stage-tools { justify-content: center; gap: 4px }
+  .editor .stage-tools label:last-child { order: -1 }
+  .editor .stage-tools button[aria-label="Start outline"] { margin-left: 5px }
+  .editor .stage-tools button[aria-label="All stages"] { margin-inline: 6px }
+  .editor .stage-tools strong { margin-right: 9px }
+  .editor .stage-tools strong { order: -2 }
+  .editor .toolbar .divider, .editor .toolbar .contacts-label { display: none }
+  .editor .toolbar button { padding-inline: 5px }
+  .editor .toolbar select { max-width: 40vw }
+
+  .editor .toolbar .spacer { display: block; flex-basis: 100%; height: 0 }
+  .editor .viewBottom { gap: 8px }
+  .editor .viewBottom label { font-size: 10px }
+  .editor .stage-tools button, .editor .case-tools button { font-size: 11px }
+  .editor .timeline { padding-inline: 9px }
+  .editor .viewBottom svg { display: none }
+  .editor .viewBottom button { padding-inline: 2px }
+  .editor .statusbar span:last-child { font-size: 10px }
+  .preview .topbar .quick-switch { font-size: 12px; padding-inline: 6px }
+}
+.editor .track.short { margin-right: 51px }
+.editor .track.short button { font-size: 11.5px }
+.editor .playback .play svg.lucide-rotate-ccw { fill: none; stroke-width: 2.1 }
+@media (max-width: 580px) {
+  .editor .track.short { margin-right: 30px }
+  .editor .track.short button { font-size: 10px }
+  .editor .track.short button:last-child { transform: translateX(-70%) }
+  .editor .track.short button:last-child::before { left: 70% }
+}
