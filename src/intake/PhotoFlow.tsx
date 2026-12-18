@@ -251,6 +251,26 @@ export function PhotoFlow({onComplete}: Props) {
             </div>
           </aside>
         </main>
+        <section className="why-photos">
+          <h2>Why photos, before you pay for a scan</h2>
+          <p>
+            An office scan is the right step once you are ready to start treatment. It is a poor first step when you are still unsure. You book time, sit for the scanner, and pay before you have seen whether aligner-style movement even looks right on your arch.
+          </p>
+          <ul>
+            <li>
+              <strong>See it on your teeth first.</strong>
+              <span>The preview is built from your photos, so you can watch staged movement across your own arch instead of a generic smile.</span>
+            </li>
+            <li>
+              <strong>Decide before the appointment.</strong>
+              <span>Scrub start to finish, look at crowding, contacts, and spacing, and only book a scan if the direction feels worth it.</span>
+            </li>
+            <li>
+              <strong>Scans come later, if you go ahead.</strong>
+              <span>This does not replace an intraoral scan or a clinician. It lets you visualize the plan while you are still deciding.</span>
+            </li>
+          </ul>
+        </section>
         <section className="landing-how compact">
           <h2>How it works</h2>
           <ol>
