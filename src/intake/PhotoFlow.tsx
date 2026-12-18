@@ -222,10 +222,10 @@ export function PhotoFlow({onComplete}: Props) {
             <p className="eyebrow">Photo case · no office scan required</p>
             <h1>Upload photos. Simulate clear-aligner tooth movement.</h1>
             <p className="lede hero-lede">
-              ArchViewer turns five phone photos into a staged Invisalign-style preview — scrub pretreatment to final, check contacts and IPR — before you get intraoral scans at the office.
+              Five phone photos — <strong>from photos only</strong> — become a staged Invisalign-style preview. Scrub pretreatment to final before you ever get office scans.
             </p>
             <ul className="pitch-list">
-              <li><Check/> Guided front, upper, lower, left, and right photos</li>
+              <li><Check/> From photos only — no scanner appointment first</li>
               <li><Check/> Estimated 3D plan you can scrub like a ClinCheck</li>
               <li><Check/> Useful early — scans can come later if you move forward</li>
             </ul>
@@ -244,19 +244,10 @@ export function PhotoFlow({onComplete}: Props) {
           </div>
           <aside className="landing-panel" aria-hidden>
             <div className="mock-card product">
-              <p className="mock-kicker">What you get</p>
-              <strong className="mock-score">Clear-aligner style stages</strong>
-              <p className="mock-sub">From photos only · until you have office scans</p>
-              <ul className="mock-findings">
-                <li><Check/> Stage scrub · start → finish</li>
-                <li><Check/> Tooth moves from photo cues</li>
-                <li><Check/> Contacts &amp; IPR to explore</li>
-              </ul>
-              <div className="mock-steps">
-                {['Front', 'Upper', 'Lower', 'Left', 'Right'].map((label, i) => (
-                  <span key={label} className={i === 0 ? 'on' : ''}>{i + 1}<i>{label}</i></span>
-                ))}
-              </div>
+              <p className="mock-kicker">Clear-aligner style stages</p>
+              <strong className="photos-only">From photos only!</strong>
+              <p className="mock-sub">No office scan yet — the preview is built from the five photos.</p>
+              <img className="process-gif" src="/photos-to-plan.gif" alt="Five photos, then the staged clear-aligner simulation" width={480} height={300}/>
             </div>
           </aside>
         </main>
