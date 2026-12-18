@@ -165,31 +165,25 @@
   margin: 0 auto;
   padding: 24px 28px 12px;
 }
-.trust-row {
+.pitch-list {
   list-style: none;
   margin: 0 0 26px;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 10px;
+  max-width: 44ch;
 }
-.trust-row li {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 10px 14px;
-  min-width: 118px;
-  box-shadow: var(--shadow);
+.pitch-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  color: #31404c;
+  line-height: 1.4;
 }
-.trust-row strong {
-  display: block;
-  font-family: Fraunces, Georgia, serif;
-  font-size: 22px;
-  color: var(--ink);
-}
-.trust-row span {
-  font-size: 12px;
-  color: var(--muted);
+.pitch-list svg {
+  margin-top: 2px;
+  color: var(--accent);
 }
 
 .landing-panel { display: grid; place-items: center; }
@@ -283,13 +277,13 @@
   margin: 8px auto 40px;
   padding: 8px 28px 40px;
 }
+.landing-how.compact { margin-top: 0; }
 .landing-how h2 {
   font-family: Fraunces, Georgia, serif;
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(22px, 2.6vw, 28px);
   font-weight: 560;
-  letter-spacing: -.5px;
-  margin: 0 0 18px;
-  max-width: 18ch;
+  letter-spacing: -.4px;
+  margin: 0 0 16px;
 }
 .landing-how ol {
   margin: 0;
@@ -567,5 +561,4 @@
   .photo-flow .solid,
   .photo-flow .ghost { justify-content: center; }
   .review-grid { grid-template-columns: repeat(2, 1fr); }
-  .trust-row li { flex: 1 1 40%; }
 }

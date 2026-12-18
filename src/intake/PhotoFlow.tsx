@@ -34,7 +34,7 @@ function BrandMark() {
       </svg>
       <div>
         <strong>ArchViewer</strong>
-        <span>Smart photo plan</span>
+        <span>Photo → aligner preview</span>
       </div>
     </div>
   )
@@ -187,9 +187,9 @@ export function PhotoFlow({onComplete}: Props) {
           <div className="planning-orbit" aria-hidden>
             <span/><span/><span/>
           </div>
-          <p className="eyebrow">Almost there</p>
-          <h1>Building your staged review</h1>
-          <p className="lede">Photos stay on this device. Geometry is estimated and labeled illustrative — a research visualization, not a clinical prescription.</p>
+          <p className="eyebrow">Estimating movement</p>
+          <h1>Building your clear-aligner style preview</h1>
+          <p className="lede">Photos stay on this device. We’re estimating staged tooth moves from the views you just added.</p>
           <div className="progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
             <i style={{width: `${progress}%`}}/>
           </div>
@@ -215,42 +215,42 @@ export function PhotoFlow({onComplete}: Props) {
       <div className="photo-flow landing">
         <header className="intake-top soft">
           <BrandMark/>
-          <span className="local-pill"><ShieldCheck/> Private · on-device</span>
+          <span className="local-pill"><ShieldCheck/> Runs locally</span>
         </header>
         <main className="landing-hero">
           <div className="landing-copy">
-            <p className="eyebrow">Free · No account · About five minutes</p>
-            <h1>See your smile plan before you commit to anything.</h1>
+            <p className="eyebrow">Photo case · no office scan required</p>
+            <h1>Upload photos. Simulate clear-aligner tooth movement.</h1>
             <p className="lede hero-lede">
-              Five phone photos. One guided scan. An instant ClinCheck-style stage scrub — so you can explore alignment, contacts, and IPR on your own terms.
+              ArchViewer turns five phone photos into a staged Invisalign-style preview — scrub pretreatment to final, check contacts and IPR — before you get intraoral scans at the office.
             </p>
-            <ul className="trust-row" aria-label="Highlights">
-              <li><strong>5</strong><span>guided photos</span></li>
-              <li><strong>~5 min</strong><span>start to results</span></li>
-              <li><strong>100%</strong><span>local on your device</span></li>
+            <ul className="pitch-list">
+              <li><Check/> Guided front, upper, lower, left, and right photos</li>
+              <li><Check/> Estimated 3D plan you can scrub like a ClinCheck</li>
+              <li><Check/> Useful early — scans can come later if you move forward</li>
             </ul>
             <div className="intake-actions">
               <button type="button" className="solid xl" onClick={startGuide}>
-                Start free scan <ArrowRight/>
+                Upload photos <ArrowRight/>
               </button>
               <button type="button" className="ghost" onClick={() => loadDemo().catch(e => setError(String(e)))}>
-                <Sparkles/> Try with sample photos
+                <Sparkles/> Try sample photos
               </button>
             </div>
             {error && <p className="alert" role="alert">{error}</p>}
             <p className="fine">
-              Research visualization only — estimated geometry, not a metric reconstruction or clinical diagnosis.
+              Illustrative research preview — not a clinical prescription or metric reconstruction.
             </p>
           </div>
           <aside className="landing-panel" aria-hidden>
-            <div className="mock-card">
-              <p className="mock-kicker">After your scan</p>
-              <strong className="mock-score">Stage scrub</strong>
-              <p className="mock-sub">Pretreatment → final · illustrative</p>
+            <div className="mock-card product">
+              <p className="mock-kicker">What you get</p>
+              <strong className="mock-score">Clear-aligner style stages</strong>
+              <p className="mock-sub">From photos only · until you have office scans</p>
               <ul className="mock-findings">
-                <li><Check/> Crowding cue mapped to moves</li>
-                <li><Check/> Contact &amp; IPR annotations</li>
-                <li><span className="watch">Watch</span> Honest non-clinical labels</li>
+                <li><Check/> Stage scrub · start → finish</li>
+                <li><Check/> Tooth moves from photo cues</li>
+                <li><Check/> Contacts &amp; IPR to explore</li>
               </ul>
               <div className="mock-steps">
                 {['Front', 'Upper', 'Lower', 'Left', 'Right'].map((label, i) => (
@@ -260,20 +260,20 @@ export function PhotoFlow({onComplete}: Props) {
             </div>
           </aside>
         </main>
-        <section className="landing-how">
-          <h2>Five photos. One at a time. No overwhelm.</h2>
+        <section className="landing-how compact">
+          <h2>How it works</h2>
           <ol>
             <li>
-              <strong>Open the scan</strong>
-              <span>Works in the browser — no app install, no account wall.</span>
+              <strong>Add five photos</strong>
+              <span>One angle at a time — we’ll tell you what to capture.</span>
             </li>
             <li>
-              <strong>Follow five short steps</strong>
-              <span>We coach you through front, upper, lower, left, and right. Next → Next → done.</span>
+              <strong>We estimate a plan</strong>
+              <span>Geometry is derived from the photos on your device.</span>
             </li>
             <li>
-              <strong>Get a staged review</strong>
-              <span>Scrub an estimated plan like ClinCheck. Explore freely — nothing is sent to a server.</span>
+              <strong>Scrub the movements</strong>
+              <span>Preview clear-aligner-style staging without an office scan yet.</span>
             </li>
           </ol>
         </section>
@@ -289,9 +289,9 @@ export function PhotoFlow({onComplete}: Props) {
           <span className="step-chip">{doneCount} / 5 ready</span>
         </header>
         <main className="review-main">
-          <p className="eyebrow">Quick check</p>
-          <h1>Looking good — ready to build your plan?</h1>
-          <p className="lede">Tap a photo to replace it, then continue. You can still go back and retake any step.</p>
+          <p className="eyebrow">Review</p>
+          <h1>Photos ready — build the aligner-style preview?</h1>
+          <p className="lede">Tap a photo to replace it. Next we’ll estimate staged tooth movement from these views.</p>
           <ul className="review-grid">
             {guideOrder.map((id, i) => (
               <li key={id}>
@@ -311,7 +311,7 @@ export function PhotoFlow({onComplete}: Props) {
               <ArrowLeft/> Back
             </button>
             <button type="button" className="solid xl" disabled={!ready} onClick={() => setPhase('planning')}>
-              Build my plan <ArrowRight/>
+              Simulate movements <ArrowRight/>
             </button>
           </div>
           {error && <p className="alert" role="alert">{error}</p>}
