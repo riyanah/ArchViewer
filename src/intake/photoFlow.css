@@ -1,23 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Outfit:wght@400;500;600;650&display=swap');
-
 .photo-flow {
-  --ink: #152028;
-  --muted: #5b6b78;
-  --soft: #eef3f6;
-  --panel: #ffffff;
-  --line: #d5dee6;
-  --accent: #0f9d8a;
-  --accent-deep: #0b7a6b;
-  --warm: #fff7ef;
-  --shadow: 0 18px 50px #15202814;
+  --ink: #f1f6fc;
+  --muted: #a4b4c4;
+  --soft: #243140;
+  --panel: #1d2733;
+  --line: #34414f;
+  --accent: #58dfcf;
+  --accent-deep: #9beee4;
+  --shadow: 0 16px 40px #0006;
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse 90% 60% at 10% -20%, #c8f0e8 0%, transparent 55%),
-    radial-gradient(ellipse 70% 50% at 100% 0%, #ffe8d4 0%, transparent 50%),
-    linear-gradient(180deg, #f7fafb 0%, #eef3f7 100%);
-  color: var(--ink);
-  font: 15px/1.5 Outfit, system-ui, sans-serif;
-  color-scheme: light;
+    radial-gradient(ellipse 80% 55% at 18% -10%, #2a4450 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, #243248 0%, transparent 50%),
+    #121920;
+  color: #d9e3ec;
+  font: 15px/1.5 "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
 }
 
 .photo-flow * { box-sizing: border-box; }
@@ -27,7 +26,7 @@
   cursor: pointer;
   border: 1px solid transparent;
   background: transparent;
-  border-radius: 999px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -59,7 +58,7 @@
 }
 .brand-lockup strong {
   display: block;
-  font-family: Fraunces, Georgia, serif;
+  font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 22px;
   letter-spacing: -.5px;
   font-weight: 650;
@@ -78,10 +77,10 @@
   gap: 7px;
   font-size: 12px;
   font-weight: 550;
-  color: var(--accent-deep);
-  border: 1px solid #b7e4db;
-  background: #e7f8f4;
-  border-radius: 999px;
+  color: var(--accent);
+  border: 1px solid #29544f;
+  background: #153b40;
+  border-radius: 8px;
   padding: 8px 13px;
 }
 .local-pill svg { color: var(--accent); }
@@ -96,7 +95,7 @@
 }
 .photo-flow h1 {
   margin: 0 0 14px;
-  font-family: Fraunces, Georgia, serif;
+  font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: clamp(32px, 5vw, 52px);
   line-height: 1.08;
   letter-spacing: -.9px;
@@ -133,19 +132,18 @@
 }
 .photo-flow .solid {
   background: var(--accent);
-  color: #fff;
+  color: #081e24;
   font-weight: 650;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 999px;
-  box-shadow: 0 10px 24px #0f9d8a33;
+  border-radius: 8px;
 }
 .photo-flow .solid.xl {
   min-height: 52px;
   padding: 0 22px;
   font-size: 16px;
 }
-.photo-flow .solid:hover:not(:disabled) { background: #12b39e; }
+.photo-flow .solid:hover:not(:disabled) { background: #81efdf; }
 .photo-flow .ghost {
   border-color: var(--line);
   background: var(--panel);
@@ -178,7 +176,7 @@
   align-items: flex-start;
   gap: 10px;
   font-size: 15px;
-  color: #31404c;
+  color: #d2dee9;
   line-height: 1.4;
 }
 .pitch-list svg {
@@ -197,21 +195,14 @@
   position: relative;
   overflow: hidden;
 }
-.mock-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 120px;
-  background: linear-gradient(135deg, #dff7f2, #ffe9d8 70%, transparent);
-  pointer-events: none;
-}
+.mock-card::before { content: none; }
 .mock-kicker,
 .mock-sub { position: relative; margin: 0; color: var(--muted); font-size: 12px; }
 .mock-score {
   position: relative;
   display: block;
   margin: 8px 0 4px;
-  font-family: Fraunces, Georgia, serif;
+  font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 34px;
   letter-spacing: -.6px;
 }
@@ -240,7 +231,7 @@
   letter-spacing: .06em;
   color: #9a6b20;
   background: #fff1d6;
-  border-radius: 999px;
+  border-radius: 8px;
   padding: 3px 7px;
 }
 .mock-steps {
@@ -256,15 +247,15 @@
   font-size: 11px;
   font-weight: 650;
   color: var(--muted);
-  background: #f4f8fa;
+  background: #141e29;
   border-radius: 12px;
   padding: 10px 4px 8px;
   border: 1px solid transparent;
 }
 .mock-steps span.on {
-  color: var(--accent-deep);
-  border-color: #b7e4db;
-  background: #e7f8f4;
+  color: var(--accent);
+  border-color: #29544f;
+  background: #153b40;
 }
 .mock-steps i {
   font-style: normal;
@@ -279,7 +270,7 @@
 }
 .landing-how.compact { margin-top: 0; }
 .landing-how h2 {
-  font-family: Fraunces, Georgia, serif;
+  font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: clamp(22px, 2.6vw, 28px);
   font-weight: 560;
   letter-spacing: -.4px;
@@ -309,8 +300,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e7f8f4;
-  color: var(--accent-deep);
+  background: #153b40;
+  color: var(--accent);
   font-weight: 650;
   font-size: 13px;
   margin-bottom: 12px;
@@ -347,10 +338,10 @@
   width: 44px;
   height: 8px;
   padding: 0;
-  border-radius: 999px;
-  background: #d5e0e8;
+  border-radius: 8px;
+  background: #3a4c5c;
 }
-.guide-dots button.done { background: #9ad9cf; }
+.guide-dots button.done { background: #3d7a74; }
 .guide-dots button.current { background: var(--accent); width: 56px; }
 
 .guide-stage {
@@ -371,7 +362,8 @@
   border-radius: 0;
   color: var(--muted);
   background:
-    linear-gradient(180deg, #ffffff, #f3f8fa);
+    linear-gradient(#1f2b38, #1f2b38) padding-box,
+    repeating-linear-gradient(-45deg, #2a3847 0 8px, #243140 8px 16px);
 }
 .guide-drop svg { width: 28px; height: 28px; color: var(--accent); }
 .guide-drop strong { color: var(--ink); font-size: 16px; }
@@ -441,7 +433,7 @@
   min-height: 160px;
   justify-content: center;
   color: var(--muted);
-  background: repeating-linear-gradient(-45deg, #f7fafb 0 10px, #eef3f6 10px 20px);
+  background: repeating-linear-gradient(-45deg, #1a2430 0 10px, #162029 10px 20px);
 }
 .review-grid span { font-size: 12px; font-weight: 550; }
 
@@ -496,15 +488,15 @@
 @keyframes spin { to { transform: rotate(1turn); } }
 .progress-track {
   height: 6px;
-  border-radius: 999px;
-  background: #e2eaef;
+  border-radius: 8px;
+  background: #2b3a48;
   overflow: hidden;
   margin: 22px 0 10px;
 }
 .progress-track i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #0f9d8a, #5fd4c4 55%, #9be0ff);
+  background: linear-gradient(90deg, #3fb9ad, #58dfcf 55%, #9be9ff);
   border-radius: inherit;
   transition: width .12s linear;
 }
@@ -529,7 +521,7 @@
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #f4f8fa;
+  background: #141e29;
 }
 .thumb-strip img {
   display: block;
