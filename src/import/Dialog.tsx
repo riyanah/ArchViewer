@@ -1,13 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FilePlus2, LockKeyhole, X } from 'lucide-react'
+import { Vector3 } from 'three'
 import type { Arch, Part } from '../types'
 import type { Result } from './decode'
 import { makeRow, release, type Row } from './load'
 import { autoSegment } from './autoSegment'
-import { assignmentError, GINGIVA, Labels, makeParts, SCAN, teeth } from './surface'
+import { orientToFrame, registerBite } from './register'
+import { assignmentError, GINGIVA, Labels, inspect, makeParts, SCAN, teeth } from './surface'
 import Preview from './Preview'
 import './dialog.css'
+
+function rebind(row: Row) {
+  const values = row.labels?.values.slice()
+  row.surface = inspect(row.geometry)
+  row.geometry.computeBoundingBox()
+  row.dimensions = row.geometry.boundingBox!.getSize(new Vector3()).toArray().map(n => n.toFixed(2)).join(' × ') + ' mm'
+  if (values && values.length === row.surface.neighbors.length / 3) {
+    row.labels = new Labels(row.surface)
+    row.labels.applyAll(values)
+  } else {
+    row.labels = undefined
+  }
+}
 
 interface Props {
   onClose: () => void
@@ -37,6 +52,8 @@ export default function Dialog({onClose, onLoad}: Props) {
   const [scale, setScale] = useState(1)
   const [repair, setRepair] = useState(false)
   const [registered, setRegistered] = useState(false)
+  const [autoOrient, setAutoOrient] = useState(true)
+  const [estimateBite, setEstimateBite] = useState(false)
   const error = assignmentError(rows)
   useEffect(() => {
     const modal = dialog.current!
@@ -91,11 +108,27 @@ export default function Dialog({onClose, onLoad}: Props) {
   }
   function load() {
     try {
+      if (autoOrient) {
+        for (const row of rows) {
+          orientToFrame(row.geometry, row.arch)
+          rebind(row)
+        }
+      }
+      let biteRegistered = registered
+      if (estimateBite) {
+        if (!autoOrient) throw new Error('Estimate bite requires auto-orient into the ArchViewer frame.')
+        const upper = rows.filter(r => r.arch === 'upper').map(r => r.geometry)
+        const lower = rows.filter(r => r.arch === 'lower').map(r => r.geometry)
+        registerBite(upper, lower)
+        for (const row of rows) rebind(row)
+        biteRegistered = true
+      }
       const parts = makeParts(rows)
-      onLoad(parts, registered)
+      onLoad(parts, biteRegistered)
       owned.current.clear()
     } catch (err) {
       setErrors([err instanceof Error ? err.message : 'Unable to load scans.'])
+      setRows([...rows])
     }
   }
   function auto(row: Row) {
@@ -172,10 +205,14 @@ export default function Dialog({onClose, onLoad}: Props) {
           </div>
         </>}
         {error && <p role="alert">{error}</p>}
-        <p>Use a shared frame: +X patient left, +Y superior, +Z anterior. No automatic alignment or scaling to fit.</p>
+        <p>Target frame: +X patient left, +Y superior, +Z anterior. Auto-orient uses PCA; bite seating is geometric, not clinical.</p>
       </section>
       <footer>
-        <label><input type="checkbox" checked={registered} onChange={e=>setRegistered(e.target.checked)}/>Arches already registered in bite</label>
+        <div className="si-foot-opts">
+          <label><input type="checkbox" checked={autoOrient} onChange={e=>{setAutoOrient(e.target.checked); if(!e.target.checked) setEstimateBite(false)}}/>Auto-orient to ArchViewer frame</label>
+          <label><input type="checkbox" checked={estimateBite} disabled={!autoOrient} onChange={e=>setEstimateBite(e.target.checked)}/>Estimate bite registration</label>
+          <label><input type="checkbox" checked={registered} disabled={estimateBite} onChange={e=>setRegistered(e.target.checked)}/>Arches already registered in bite</label>
+        </div>
         <button onClick={onClose}>Cancel</button>
         <button className="si-primary" disabled={busy || !!error || !rows.length} onClick={load}>Import scans</button>
       </footer>
