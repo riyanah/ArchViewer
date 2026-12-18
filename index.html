@@ -1,16 +1,19 @@
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arch • Movement study</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:950px;background:#0d1722;color:#edf5fa;font:15px system-ui;padding:18px}header,nav,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h2{margin:0 auto 0 0;letter-spacing:-1px}small,p{color:#aebfd0;font-size:13px}button{background:#213143;color:inherit;border:0;border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer}button.active,#play{background:#8eebd6;color:#082924}canvas{display:block;width:100%;height:clamp(290px,52dvh,600px);touch-action:none;background:radial-gradient(#293e52,#101c29);border-radius:18px;margin:14px 0}input{accent-color:#7fe4cd}input[type=range]{flex:1;min-width:90px}section{justify-content:space-between}label{font-size:14px}article{background:#162636;padding:15px;border-radius:15px;margin-top:14px}p{line-height:1.5}#pct{font-variant-numeric:tabular-nums}nav button{flex:1} </style>
-<header><h2>Arch study</h2><small>Illustrative · Unscaled</small></header>
-<p>Explore a hypothetical alignment without enamel reduction or extractions.</p>
+*{box-sizing:border-box}body{margin:auto;max-width:950px;background:#0d1722;color:#edf5fa;font:15px system-ui;padding:18px}header,nav,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}h2{margin:0 auto 0 0;letter-spacing:-1px}small,p{color:#aebfd0;font-size:13px}button{background:#213143;color:inherit;border:0;border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer}button.active,#play{background:#8eebd6;color:#082924}canvas{display:block;width:100%;height:clamp(290px,52dvh,600px);touch-action:none;background:radial-gradient(#293e52,#101c29);border-radius:18px;margin:14px 0}input{accent-color:#7fe4cd}input[type=range]{flex:1;min-width:90px}section{justify-content:space-between}label{font-size:14px}article{background:#162636;padding:15px;border-radius:15px;margin-top:14px}p{line-height:1.5}#pct{font-variant-numeric:tabular-nums}nav button{flex:1} #stage{position:relative;margin:12px 0}canvas{margin:0;height:clamp(320px,54dvh,620px)}#links,#pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.pin{pointer-events:auto;position:absolute;width:29px;height:29px;background:#f1f7ff;color:#112536;font:bold 12px system-ui;border-radius:5px;padding:0;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 2px 8px #0015}.pin span{display:block;transform:rotate(-45deg)}.pin.set{background:#83efd5}dialog{border:1px solid #446073;border-radius:18px;color:white;background:#162636;max-width:min(345px,88vw)}dialog::backdrop{background:#081621aa}#amount{font:inherit;padding:7px;width:100px}#hint{margin:6px 0 12px}#sum{color:#8eebd6}body{padding:14px}#pct{font-size:18px}</style>
+<header><h2>ArchViewer</h2><small>Illustrative · Unscaled</small></header>
+<p>Photo-based arch study · Hypothetical alignment without IPR or extractions.</p>
 <nav><button>Lower</button><button>Upper</button><button>Both</button><button id="reset">Reset</button></nav>
-<canvas id="c"></canvas>
+<div id="stage"><canvas id="c"></canvas><svg id="links"></svg><div id="pins"></div></div>
+<section><label><input type="checkbox" checked id="ipr"> IPR diamonds · mm</label><small id="sum"></small></section>
+<p id="hint">Select a diamond to record a contact value from your plan. Zero is the no-IPR assumption.</p>
+<dialog id="editor"><form id="record"><b id="contact"></b><p>Enter an orthodontist-provided value. This annotation does not change tooth shapes or motion.</p><label>IPR (mm) <input type="number" required min="0" step="0.01" id="amount"></label><section style="margin-top:15px"><button type="button" id="cancelEdit">Cancel</button><button class="active">Save</button></section></form></dialog>
 <section><small>Drag to rotate · Pinch or scroll to zoom</small><label><input type=checkbox id=ghost>Starting outline</label></section>
 <article><section><b>Demo trays</b><b id=pct style="color:#8eebd6"></b></section>
 <p>Choose a sample total. This changes playback steps only and cannot predict how many trays you need.</p>
 <section><label>Total <input id=total type=number min=1 max=150 value=20 style="font:inherit;padding:6px;width:72px;border-radius:6px"></label><button id=prev>−1</button><button id=next>+1</button><button id=start>Start</button></section><section style="margin:12px 0"><button id=play>Play</button><input aria-label="Illustrative movement" id=s type=range min=0 max=20 value=0></section>
 <section><label><input type=checkbox checked id=photo>Enamel texture</label><label><input type=checkbox checked id=wide>Posterior tipping</label><label><input type=checkbox checked id=turn>Front alignment</label><label><input type=checkbox id=colors>Highlight motion</label></section></article>
-<p id=note></p><small>Estimated crown shapes and positions. Each demo tray interpolates the same two poses. Photo patches approximate enamel on unseen surfaces. No root, bone, space or bite-contact calculations. For visual exploration only.</small>
+<p><label>Load private textures <input type=file accept=".html" id=localFile></label></p><small id=statusText>Select ArchViewer-Textured.html. Textures stay in this browser tab.</small><p id=note></p><small>Estimated crown shapes and positions. Each demo tray interpolates the same two poses. Default enamel is synthetic unless local textures are loaded. Contact anchors and arch geometry are approximate. No root, bone, space or bite-contact calculations. For visual exploration only.</small>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -24,13 +27,22 @@ const T=THREE,R=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true}),scene=
 scene.add(root,new T.HemisphereLight(0xfffafa,0xe0ebff,.95))
 for(let [x,y,z,i] of [[-4,8,6,1.45],[5,-3,4,1],[2,4,-5,1.5]]){let l=new T.DirectionalLight(0xffffff,i);l.position.set(x,y,z);scene.add(l)}
 let arches=[],teeth=[],mode=0,pitch=1.23,yaw=0,zoom=1,playing=false
-// Procedural enamel texture generated locally.
-const enamel=document.createElement('canvas');enamel.width=enamel.height=128;
-const ctx=enamel.getContext('2d');
-const grad=ctx.createRadialGradient(53,43,4,64,64,88);
-grad.addColorStop(0,'#fff9ed');grad.addColorStop(.65,'#ead8b7');grad.addColorStop(1,'#bb946d');
-ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
-const texture=new THREE.CanvasTexture(enamel);texture.colorSpace=THREE.SRGBColorSpace;
+const loader=new T.TextureLoader(), localMaps=[]
+// Only accept the 28 small JPEG maps. Never execute imported HTML.
+async function importMaps(file){
+ if(!file)return
+ try{
+ if(file.size>3000000)throw Error()
+ let data=(await file.text()).match(/const maps=(\[.*?\]), loader=/)
+ const samples=JSON.parse(data[1])
+ if(samples.length!==28||!samples.every(x=>typeof x==='string'&&x.length<10000&&/^\/9j\/[A-Za-z0-9+\/=]+$/.test(x)))throw Error()
+ const textures=await Promise.all(samples.map(x=>loader.loadAsync('data:image/jpeg;base64,'+x)))
+ textures.forEach((t,i)=>{localMaps[i].image=t.image;localMaps[i].needsUpdate=true})
+ photo.checked=true;statusText.textContent='28 local enamel maps loaded';draw()
+ }catch{statusText.textContent='Choose the ArchViewer-Textured.html file.'}
+}
+localFile.onchange=()=>importMaps(localFile.files[0])
+let loaded=0;const rows=[[],[]]
 function crown(k,w,d,h){
 let uv=[],v=[],f=[],N=48,M=38
 for(let j=0;j<=M;j++)for(let i=0;i<N;i++){
@@ -38,7 +50,9 @@ let a=i*2*Math.PI/N,t=j/M,q=x=>Math.sign(x)*Math.abs(x)**.72,r=t<.7?.63+.37*Math
 x=r*q(Math.cos(a)),z=r*q(Math.sin(a)),y=t<.7?t/.7*.83:.83+.17*Math.sin((t-.7)*5.236)
 if(k<2){z=z*(1-.78*y*y)+.42*y*y;y-=.045*x*x*t}
 else if(k==2){y-=.16*(Math.abs(x)+.5*Math.abs(z))*t}
-else {let bump=(a,b)=>Math.exp(-6*((x-a)**2+(z-b)**2));y+=t*t*(.28*(k<5?bump(0,.52)+bump(0,-.52):bump(.48,.48)+bump(-.48,.48)+bump(.48,-.48)+bump(-.48,-.48))-.1)}
+else {let bump=(a,b)=>Math.exp(-6*((x-a)**2+(z-b)**2));y+=t*t*(.25*(k<5?bump(0,.52)+bump(0,-.52):bump(.48,.48)+bump(-.48,.48)+bump(.48,-.48)+bump(-.48,-.48))-.1)}
+if(k>=3){y-=t*t*(.047*Math.exp(-55*(z+.06*Math.sin(6*x))**2)+(k>=5?.04*Math.exp(-55*(x+.08*Math.sin(5*z))**2):0))}
+if(k<2)y-=.028*Math.pow(x,4)*t
 uv.push(.5+.46*x,k<3?.05+.88*y:.5-.46*z);v.push(x*w/2,y*h,z*d/2);let b=j*N+i,e=j*N+(i+1)%N;if(j<M)f.push(b,b+N,e,e,b+N,e+N)}
 let g=new T.BufferGeometry();g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(f);g.computeVertexNormals();return g}
 for(let u of [0,1]){
@@ -46,21 +60,78 @@ let group=new T.Group();root.add(group);arches.push(group)
 let path=[]
 for(let side of [-1,1])for(let k=0;k<7;k++){
 let [x,z,a]= (u?[[4.2,21,6],[11.6,19,26],[16.8,14,54],[19.7,7,76],[21.5,0,79],[23,-8.6,86],[23.6,-18.6,91]]:[[2.7,19,5],[8.2,17.9,23],[13,14,51],[16.4,8,68],[18.8,1.4,75],[20.5,-7.3,83],[21,-17.8,90]])[k]
-x*=side;a*=side
-let delta=u?[0,k===4&&side<0?-.8:0,k===3?side*9:0]:(side<0?[[1,-2.7,10],[.8,.4,-13],[.6,0,8]]:[[.1,1,4],[-1,-2.6,-19],[-.6,1,12]])[k]||[0,0,0]
+if(u){x+=[0,0,.2,.5,.5,.1,-.6][k]}else{x+=[0,0,0,-.3,-.25,.3,.9][k]} x*=side;a*=side
+// Hand-fitted offsets in arbitrary scene units, indexed from central incisor outward.
+let delta=(u?(side<0?[[0,.1,-3],[.3,-.35,8],[-.3,-.6,-6],[.35,.4,11],[-.55,-.25,-7],[-.45,0,3],[.25,.4,3]]:[[0,0,2],[-.2,-.15,-5],[.45,.1,3],[-.38,.1,-9],[.35,.45,5],[.1,.2,2],[.4,.3,-4]]):(side<0?[[1.1,-3.15,12],[.8,.65,-16],[.65,.15,11],[.25,.1,-5],[.15,0,5],[0,0,0],[0,0,0]]:[[.05,1.25,-5],[-1.15,-3.3,-23],[.1,1.65,21],[.55,-.3,-7],[.35,.15,6],[0,0,0],[0,0,0]]))[k]
 let h=[10,9,10,8,7.8,7.6,7.4][k],w=(u?[8.45,6.7,7.6,7,7,10,9.7]:[5.4,5.9,6.8,7,7.1,10.6,10.2])[k]
 let m=new T.Mesh(crown(k,w,[6,6,7.6,8.6,9,10.4,10][k],h),new T.MeshStandardMaterial({roughness:.36,side:T.DoubleSide}))
+const tile=document.createElement('canvas');tile.width=tile.height=64
+const context=tile.getContext('2d'),gradient=context.createLinearGradient(0,0,0,64)
+gradient.addColorStop(0,'#fff9f2');gradient.addColorStop(1,'#ead4b8')
+context.fillStyle=gradient;context.fillRect(0,0,64,64)
+const texture=new T.CanvasTexture(tile)
+localMaps[14*u+(side>0?7:0)+k]=texture
+texture.colorSpace=T.SRGBColorSpace
 m.material.map=texture
+m.material.roughness=.29
+m.material.bumpMap=texture
+m.material.bumpScale=.035
+rows[u][side<0?6-k:7+k]=m
 m.scale.y=u?-1:1;group.add(m)
 let line=new T.LineSegments(new T.EdgesGeometry(m.geometry,9),new T.LineBasicMaterial({color:0x76ffeb,transparent:true,opacity:.4,depthTest:false}));line.scale.copy(m.scale);group.add(line)
 let y=(u?1:-1)*(h+(u&&k<2?-1:0))
-teeth.push(t=>{if(!!m.material.map!==photo.checked){m.material.map=photo.checked?texture:null;m.material.needsUpdate=true}
-let l=turn.checked?t:0,b=wide.checked?t:0
+teeth.push(t=>{if(!!m.material.map!==photo.checked){m.material.map=photo.checked?texture:null;m.material.bumpMap=m.material.map;m.material.needsUpdate=true}
+let l=(k>=3?wide:turn).checked?t:0,b=wide.checked?t:0
 m.position.set(x+delta[0]*(1-l),y,z+delta[1]*(1-l));m.rotation.order='YXZ';m.rotation.y=(a+delta[2]*(1-l))*.01745;m.rotation.x=(u?-1:1)*(k>=3?(.16*b-.06)*(k===6?.55:1):0)
-if(!t){line.position.copy(m.position);line.rotation.copy(m.rotation)}line.visible=ghost.checked; m.material.color.set(colors.checked&&((k>=3&&wide.checked)||(k<3&&turn.checked))?(k>=3?0x7fe3dc:0xffcd77):photo.checked?0xffecd5:0xffedcf)})
-let pt=new T.Vector3(x,u?11:-11,z);side<0?path.unshift(pt):path.push(pt)}
-group.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),120,5.35,28),new T.MeshStandardMaterial({color:0xb96369,roughness:.55})))}
-function draw(){let w=c.clientWidth,h=c.clientHeight,b=(mode===2?38:34)/zoom;cam.left=-b*Math.max(1,w/h);cam.right=-cam.left;cam.top=b*Math.max(1,h/w);cam.bottom=-cam.top;cam.position.z=130;cam.updateProjectionMatrix();root.rotation.set(pitch,yaw,0,'XYZ');arches.forEach((g,i)=>{g.visible=mode===2||mode===i;g.position.y=mode===2?(i?3:-3):0});teeth.forEach(fn=>fn(+s.value/s.max));pct.textContent=(+s.value?'Tray '+s.value:'Start')+' / '+s.max;R.render(scene,cam)}
+if(!t){line.position.copy(m.position);line.rotation.copy(m.rotation)}line.visible=ghost.checked; m.material.color.set(colors.checked&&((k>=3&&wide.checked)||(k<3&&turn.checked))?(k>=3?0x7fe3dc:0xffcd77):photo.checked?0xffffff:0xffedcf)})
+let pt=new T.Vector3(x+.32*delta[0],u?12:-12,z+.35*delta[1]);side<0?path.unshift(pt):path.push(pt)}
+const curve=new T.CatmullRomCurve3(path)
+const gum=new T.TubeGeometry(curve,208,5.6,40),pos=gum.attributes.position
+for(let j=0;j<=208;j++){
+let center=curve.getPointAt(j/208),d=Math.min(...path.map(p=>p.distanceTo(center)))
+for(let i=0;i<=40;i++){
+let n=j*41+i,dy=pos.getY(n)-center.y,crest=Math.max(0,dy*(u?-1:1)/5.6)
+pos.setXYZ(n,center.x+(pos.getX(n)-center.x)*(.95+.065*Math.cos(d*.78)),center.y+dy*1.12+(u?-1:1)*crest*(Math.min(1.7,d*.5)-1.25),center.z+(pos.getZ(n)-center.z)*.94)
+}}
+gum.computeVertexNormals()
+const tissue=new T.MeshStandardMaterial({color:0xb96969,roughness:.48,side:T.DoubleSide})
+group.add(new T.Mesh(gum,tissue))
+for(let p of [path[0],path.at(-1)]){let cap=new T.Mesh(new T.SphereGeometry(5.3,32,24),tissue);cap.position.copy(p);cap.scale.set(1,1.08,.76);group.add(cap)}
+}
+
+const markers=[]
+let selected
+for(let u of [0,1])for(let i=2;i<=10;i++){
+ const el=document.createElement('button'),p={u,i,el,value:0}
+ el.className='pin';pins.append(el);markers.push(p)
+ el.onclick=()=>{selected=p;contact.textContent=el.title;amount.value=p.value;editor.showModal()}
+}
+cancelEdit.onclick=()=>editor.close()
+record.onsubmit=e=>{e.preventDefault();selected.value=+amount.value;editor.close();draw()}
+function annotate(w,h){
+ let lines='',sumValue=0
+ for(let u of [0,1]){
+ let active=markers.filter(p=>p.u===u)
+ for(let p of active){p.el.hidden=!ipr.checked||(mode!==2&&mode!==u);if(p.el.hidden)continue
+ const point=j=>rows[u][j].localToWorld(new T.Vector3(0,5,1))
+ let v=point(p.i).lerp(point(p.i+1),.5).project(cam)
+ p.x=(v.x+1)*w/2;p.y=(1-v.y)*h/2
+ }
+ if(active[0].el.hidden)continue
+ active.sort((a,b)=>a.x-b.x)
+ active.forEach((p,j)=>{
+ let x=w/2+(j-4)*Math.min(64,(w-48)/8),y=u?30:h-30
+ if(w<435&&j%2)y+=u?26:-26
+ let el=p.el;el.style.left=x+'px';el.style.top=y+'px'
+ el.title=(u?'Upper':'Lower')+' · contact '+(p.i-1)+' of 9 (image order)'
+ el.innerHTML='<span>'+p.value.toFixed(2).replace(/(\.\d)0$/,'$1')+'</span>';el.classList.toggle('set',p.value>0)
+ sumValue+=p.value
+ lines+='<line stroke="#a6c8db" opacity=".72" x1="'+x+'" y1="'+y+'" x2="'+p.x+'" y2="'+p.y+'"/><circle fill="#c5e7f9" cx="'+p.x+'" cy="'+p.y+'" r="2"/>'
+ })
+ }
+ links.innerHTML=lines;sum.textContent=ipr.checked?'Shown total '+sumValue.toFixed(2)+' mm':''
+}
+function draw(){let w=c.clientWidth,h=c.clientHeight,b=(mode===2?35:39)/zoom;cam.left=-b*Math.max(1,w/h);cam.right=-cam.left;cam.top=b*Math.max(1,h/w);cam.bottom=-cam.top;cam.position.z=130;cam.updateProjectionMatrix();root.rotation.set(pitch,yaw,0,'XYZ');arches.forEach((g,i)=>{g.visible=mode===2||mode===i;g.position.y=mode===2?(i?3:-3):0});teeth.forEach(fn=>fn(+s.value/s.max));pct.textContent=(+s.value?'Tray '+s.value:'Start')+' / '+s.max;R.render(scene,cam);annotate(w,h)}
 function size(){R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(c.clientWidth,c.clientHeight,false);draw()}onresize=size
 let buttons=[...document.querySelectorAll('nav button')]
 function show(i){mode=i;pitch=[1.23,-1.23,.12][i];yaw=0;zoom=1;buttons.forEach((b,j)=>b.classList.toggle('active',i===j));note.textContent=['Lower arch · The staggered front teeth rotate and shift as the back crowns tip outward.','Upper arch · The premolar region widens slightly. The need for this movement is unknown.','Both arches · Shown slightly apart. The distance between them is illustrative.'][i];draw()}
@@ -78,7 +149,7 @@ function scale(k){zoom=Math.min(3,Math.max(.55,zoom*k));draw()}
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)}
 c.onpointerup=c.onpointercancel=e=>pts.delete(e.pointerId)
 c.onpointermove=e=>{let a=pts.get(e.pointerId);if(!a)return;let d=pts.size===2?dist():0;pts.set(e.pointerId,e);if(d)return scale(dist()/d);yaw+=(e.clientX-a.clientX)*.01;pitch+=(e.clientY-a.clientY)*.01;draw()}
-c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))};size();show(0)
+c.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.001))};size();show(2)
 </script>
 <!--
 The MIT License
