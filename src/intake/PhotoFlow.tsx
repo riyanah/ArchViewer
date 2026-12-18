@@ -244,7 +244,7 @@ export function PhotoFlow({onComplete}: Props) {
           </div>
           <aside className="landing-panel" aria-hidden>
             <div className="mock-card product">
-              <p className="mock-kicker">Clear-aligner style stages</p>
+              <strong className="stage-line">Clear-aligner style stages</strong>
               <strong className="photos-only">From photos only!</strong>
               <p className="mock-sub">No office scan yet — the preview is built from the five photos.</p>
               <img className="process-gif" src="/photos-to-plan.gif" alt="Five photos, then the staged clear-aligner simulation" width={480} height={300}/>
