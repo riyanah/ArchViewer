@@ -76,6 +76,8 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
  const [comparison,compare]=useState<'Off'|'Overlay'|'Split'>('Off')
  const [other,setOther]=useState(0)
  const [photo,setPhoto]=useState('')
+ const [showFindings,setShowFindings]=useState(!!estimate)
+ const [showStageTip,setShowStageTip]=useState(!!photos)
  const scene=useRef<DentalScene|null>(null),peer=useRef<DentalScene|null>(null)
  const transforms=useMemo(()=>pose(data,plan,stage),[data,plan.moves,plan.stages,stage])
  const referencePose=useMemo(()=>pose(data,plan,other),[data,plan.moves,plan.stages,other])
@@ -186,6 +188,8 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
   return ()=>clearTimeout(timer)
  },[notice])
  useEffect(()=>()=>{if(photo)URL.revokeObjectURL(photo)},[photo])
+ useEffect(()=>{setShowFindings(!!estimate)},[estimate])
+ useEffect(()=>{setShowStageTip(!!photos)},[photos])
  useEffect(()=>{
   function key(e:KeyboardEvent){
    if(modal||(e.target as HTMLElement).matches('input, select, textarea'))return
@@ -193,7 +197,12 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
    else if(e.key==='ArrowRight')jump(Math.floor(stage)+1)
    else if(e.key==='ArrowLeft')jump(Math.ceil(stage)-1)
    else if(e.key===' '&&!(e.target instanceof HTMLButtonElement)){e.preventDefault();togglePlay()}
-   else if(e.key==='Escape')chooseTool('Select')
+   else if(e.key==='Escape'){
+    if(photo){setPhoto('');return}
+    if(showFindings&&estimate){setShowFindings(false);return}
+    if(showStageTip){setShowStageTip(false);return}
+    chooseTool('Select')
+   }
   }
   window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)
  })
@@ -276,15 +285,19 @@ function Workstation({data,load,photos,estimate,summary,onNewPhotoCase}:{data:Ca
       {photoViews.map(v=><button key={v.id} type="button" aria-pressed={photo===photos[v.id]} title={`${v.label} · ${v.hint}`} onClick={()=>setPhoto(photo===photos[v.id]?'':photos[v.id])}>
         <img src={photos[v.id]} alt={v.label}/><span>{v.label}</span>
       </button>)}
+      {estimate&&!showFindings&&<button type="button" className="strip-findings" title="Show photo estimate findings" onClick={()=>setShowFindings(true)}>Findings</button>}
      </div>}
-    {estimate&&summary&&<aside className="photo-findings" aria-label="Photo-derived plan cues">
-      <strong>Estimated from photos</strong>
+    {estimate&&summary&&showFindings&&<aside className="photo-findings" aria-label="Photo-derived plan cues">
+      <header className="overlay-head">
+       <strong>Estimated from photos</strong>
+       <Btn name="Close findings" cls="overlay-close" click={()=>setShowFindings(false)}><X/></Btn>
+      </header>
       <ul className="photo-summary">{summary.map(s=><li key={s}>{s}</li>)}</ul>
       <ul>{estimate.findings.map(f=><li key={f}>{f}</li>)}</ul>
      </aside>}
-    {photo?<div className="photo"><img src={photo} alt="Local reference only"/><Btn name="Remove reference" click={()=>setPhoto('')}><X/></Btn></div>:null}
+    {photo?<div className="photo"><img src={photo} alt="Local reference only"/><Btn name="Close reference" cls="overlay-close" click={()=>setPhoto('')}><X/></Btn></div>:null}
     <div className="viewInfo">
-     {photos&&!photo&&stage===0&&<div>ClinCheck-style results · Stage 0 preserves estimated pretreatment · Geometry tuned from photo cues · still illustrative / non-metric</div>}
+     {photos&&!photo&&stage===0&&showStageTip&&<div className="tip">ClinCheck-style results · Stage 0 preserves estimated pretreatment · Geometry tuned from photo cues · still illustrative / non-metric<button type="button" className="overlay-close" aria-label="Dismiss tip" onClick={()=>setShowStageTip(false)}><X/></button></div>}
      {notice&&<div role="status">{notice}</div>}
      {tool==='Measure'&&<div>{d?`Width |ΔX| ${Math.abs(d.x).toFixed(2)} · Vertical ΔY ${d.y.toFixed(2)} · AP ΔZ ${d.z.toFixed(2)} ${unit}`:'Pick two surface landmarks · lower then upper incisal edge for bite offsets'}</div>}
      {tool==='Attachment'&&<div>Click a tooth surface to place or remove a planning attachment</div>}
