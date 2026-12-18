@@ -7,7 +7,7 @@ import type { Result } from './analysis'
 export function createCase(parts:Part[],registered:boolean,targets?:Record<string,Matrix4>){
  const axes=frames(parts)
  const moves=Object.fromEntries(Object.entries(axes).map(([id,frame])=>[id,targets?.[id]?fromMatrix(frame,targets[id]):blankMove()]))
- const plan:Plan={moves,stages:20,attachments:{},ipr:{}}
+ const plan:Plan={moves,stages:20,attachments:{},ipr:{},iprAt:{}}
  return {parts,registered,illustrative:!!targets,axes,plan}
 }
 export type Case=ReturnType<typeof createCase>

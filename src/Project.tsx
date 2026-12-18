@@ -36,7 +36,8 @@ export function Project({data,plan,stage,modal,close,restore,universal,notice,lo
  })
  const headers=['Tooth',...labels,'Δ center','Δ angle','Locked']
  function report(){
-  const rows=[['ArchViewer geometric research plan — not clinical advice'],[data.illustrative?'Illustrative model, unscaled':'Scan geometry, user-declared scale',unit,'degrees'],['Stage',stage,'of',plan.stages],headers,...info,[],['Planned IPR only (FDI pair)','mm'],...Object.entries(plan.ipr),[],['Attachment FDI','X','Y','Z'],...Object.entries(plan.attachments).map(([id,a])=>[id,...a.point])]
+  const iprRows=Object.entries(plan.ipr).map(([pair,mm])=>[pair,mm,plan.iprAt?.[pair]!==undefined?Math.round((plan.iprAt[pair]??0)*plan.stages):''])
+  const rows=[['ArchViewer geometric research plan — not clinical advice'],[data.illustrative?'Illustrative model, unscaled':'Scan geometry, user-declared scale',unit,'degrees'],['Stage',stage,'of',plan.stages],headers,...info,[],['Planned IPR only (FDI pair)','mm','At stage'],...iprRows,[],['Attachment FDI','X','Y','Z'],...Object.entries(plan.attachments).map(([id,a])=>[id,...a.point])]
   download(new Blob([rows.map(row=>row.join(',')).join('\r\n')],{type:'text/csv'}),'ArchViewer-report.csv')
  }
  return <Modal title={modal} close={close}>

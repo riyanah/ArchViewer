@@ -34,10 +34,11 @@ Example for a single tooth (illustrative fingerprint):
 }
 ```
 
-All shown fields are required. Additional fields, unknown versions and inputs over 1,000,000 UTF-16 code units are rejected. Numbers must be finite; vectors have exactly three components.
+Required fields are `stages`, `moves`, `ipr`, and `attachments`. Optional `iprAt` may be present. Other fields, unknown versions and inputs over 1,000,000 UTF-16 code units are rejected. Numbers must be finite; vectors have exactly three components.
 
 - `stages` is an integer from 1 to 1000. `moves` has one entry per baseline tooth, including stationary teeth, keyed by permanent FDI strings. Translation is mesial, buccal, extrusion (mm); rotation is axial, tip, torque (degrees). Pivot is a world-axis offset from tooth center (mm). Timing satisfies `0 ≤ start < end ≤ 1`; `locked` is boolean.
 - `ipr` maps pairs such as `"12:11"` to nonnegative mm. Both teeth must be present, distinct and in the same arch. Do not repeat a pair in reverse.
+- Optional `iprAt` maps the same pair keys to a timeline fraction `0 ≤ at ≤ 1` for when that IPR annotation is scheduled. Pair orientation must match `ipr` when both list the contact.
 - `attachments` maps a baseline tooth ID to `{"point":[x,y,z],"normal":[nx,ny,nz]}` in baseline world coordinates. The normal must be nonzero.
 
 The fingerprint is lowercase SHA-256 hex. Sort parts by unique ID (JavaScript string order). For each part, concatenate all XYZ positions as little-endian float64 (negative zero becomes zero), then all indices as little-endian uint32, preserving order. Hash those bytes. Each manifest row is `[id,arch,kind,vertexCount,indexCountOrNull,partHashHex]`. Hash UTF-8 `JSON.stringify(["archviewer-baseline-v1",rows])` to produce the fingerprint. Use stable part IDs unrelated to filenames or patient identity. Filenames, materials, colors, normals and other display attributes are excluded. Reordering vertices or indices can invalidate a match. The fingerprint detects mismatches, not deliberate edits to plaintext exports.

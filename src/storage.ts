@@ -66,8 +66,18 @@ function vector(value: unknown): asserts value is XYZ {
 }
 
 function validate(plan: unknown, allowed?: Set<string>): asserts plan is Plan {
-  record(plan, ['stages', 'moves', 'ipr', 'attachments'])
-  const { stages, moves, ipr, attachments } = plan
+  check(plan !== null && typeof plan === 'object' && !Array.isArray(plan))
+  const body = plan as Record<string, unknown>
+  const required = ['stages', 'moves', 'ipr', 'attachments'] as const
+  check(required.every(k => Object.hasOwn(body, k)), 'Invalid plan data.')
+  check(
+    Object.keys(body).every(k => (required as readonly string[]).includes(k) || k === 'iprAt'),
+    'Invalid plan data.',
+  )
+  const stages = body.stages
+  const moves = body.moves
+  const ipr = body.ipr
+  const attachments = body.attachments
   check(finite(stages) && Number.isInteger(stages) && stages >= 1 && stages <= 1000, 'Invalid stage count.')
   const tooth = (id: string) => check(/^[1-4][1-8]$/.test(id) && (!allowed || allowed.has(id)), 'Invalid or unknown tooth ID.')
   record(moves)
@@ -90,6 +100,19 @@ function validate(plan: unknown, allowed?: Set<string>): asserts plan is Plan {
     ids.forEach(tooth)
     check((Number(ids[0]) < 30) === (Number(ids[1]) < 30), 'IPR requires teeth in the same arch.')
     check(finite(amount) && amount >= 0, 'Invalid IPR amount.')
+  }
+  if (body.iprAt !== undefined) {
+    record(body.iprAt)
+    for (const [pair, at] of Object.entries(body.iprAt)) {
+      const ids = pair.split(':')
+      const reverse = `${ids[1]}:${ids[0]}`
+      check(ids.length === 2 && ids[0] !== ids[1] && !Object.hasOwn(body.iprAt, reverse), 'Invalid IPR schedule pair.')
+      // Keep the same pair orientation as planned IPR amounts when both exist.
+      check(!Object.hasOwn(ipr, reverse), 'Invalid IPR schedule pair.')
+      ids.forEach(tooth)
+      check((Number(ids[0]) < 30) === (Number(ids[1]) < 30), 'IPR schedule requires teeth in the same arch.')
+      check(finite(at) && 0 <= at && at <= 1, 'Invalid IPR schedule.')
+    }
   }
   record(attachments)
   for (const [id, attachment] of Object.entries(attachments)) {
